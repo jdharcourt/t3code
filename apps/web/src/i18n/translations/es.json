@@ -21667,7 +21667,6 @@
   "b0b811c800c8af57": "Desfijar hilo",
   "4851fe12e61ec84b": "Descartar notificación de reactivación",
   "4fca00950ff1db87": "Regenerando título",
-  "467c8192b9726ba6": "Quitar hilo de resueltos",
   "9e8470dfcf1004d6": "Resolver hilo",
   "a50ebf873ed7e8af": [
     [
@@ -22585,7 +22584,7 @@
     "Este entorno no tiene ninguna ejecución con ese enlace.",
     " ",
     {
-      "t": "button",
+      "t": "InlineButton",
       "i": 1,
       "c": "Volver a las ejecuciones"
     }
@@ -22595,7 +22594,7 @@
     "Un flujo de trabajo une agentes, código, programaciones y preguntas para ti en una sola ejecución que sobrevive a los reinicios. Escribe uno en",
     " ",
     {
-      "t": "button",
+      "t": "InlineButton",
       "i": 1,
       "c": "Definiciones"
     },

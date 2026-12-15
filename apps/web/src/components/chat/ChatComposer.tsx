@@ -3268,7 +3268,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           description: (
             <InlineButton
               tone="muted"
-
               onClick={() => {
                 const { citation } = replyTo;
                 const source = readThreadShell(

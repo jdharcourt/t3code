@@ -838,7 +838,6 @@ function PublishRepositoryDialog(props: PublishRepositoryDialogProps) {
               <Button
                 variant="ghost-muted"
                 size="micro"
-
                 onClick={() => setPublishAdvancedOpen((prev) => !prev)}
                 aria-expanded={publishAdvancedOpen}
               >

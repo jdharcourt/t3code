@@ -36,7 +36,6 @@ function ReleaseNotesLink({
       {" "}
       <InlineButton
         tone="muted"
-
         onClick={() => {
           void openDesktopUpdateReleaseNotes(shell, releaseUrl);
         }}

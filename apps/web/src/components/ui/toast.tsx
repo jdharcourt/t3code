@@ -195,7 +195,6 @@ function ToastExpandableSection({
         variant="ghost-muted"
         size="micro"
         aria-expanded={open}
-
         onClick={() => setOpen((prev) => !prev)}
       >
         {open ? (
@@ -717,7 +716,6 @@ function Toasts({ position }: { position: ToastPosition }) {
                   variant="outline"
                   size="icon-xs"
                   aria-label={gt`Dismiss notification`}
-
                   data-slot="toast-close"
                   onClick={() =>
                     handleToastDismissClick(toastManager, toast.id, toast.data?.onClose)
@@ -825,7 +823,6 @@ function AnchoredToasts() {
                         variant="outline"
                         size="icon-xs"
                         aria-label={gt`Dismiss notification`}
-
                         data-slot="toast-close"
                         onClick={() =>
                           handleToastDismissClick(

@@ -46,7 +46,6 @@ export function PreviewRecentUrlCard({ threadRef, entry, onOpen, onRemove }: Pro
         <Button
           variant="ghost-muted"
           size="icon-xs"
-
           aria-label={gt`Remove ${{ url: label }} from history`}
           onClick={onRemove}
         >

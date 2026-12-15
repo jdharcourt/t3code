@@ -23282,7 +23282,6 @@
   "b0b811c800c8af57": "Odepnij wątek",
   "4851fe12e61ec84b": "Ukryj powiadomienie o obudzeniu",
   "4fca00950ff1db87": "Ponowne generowanie tytułu",
-  "467c8192b9726ba6": "Cofnij dokończenie wątku",
   "9e8470dfcf1004d6": "Dokończ wątek",
   "a50ebf873ed7e8af": [
     [
@@ -24262,7 +24261,7 @@
     "To środowisko nie ma uruchomienia z tym linkiem.",
     " ",
     {
-      "t": "button",
+      "t": "InlineButton",
       "i": 1,
       "c": "Powrót do uruchomień"
     }
@@ -24272,7 +24271,7 @@
     "Workflow wiąże agentów, kod, harmonogramy i pytania do Ciebie w jedno uruchomienie, które przeżywa restarty. Napisz go w",
     " ",
     {
-      "t": "button",
+      "t": "InlineButton",
       "i": 1,
       "c": "Definicjach"
     },

@@ -521,11 +521,7 @@ export function WorkflowRunFeed({
           {parent === null ? null : (
             <div className="text-xs">
               {" "}
-              <InlineButton
-                tone="muted"
-
-                onClick={() => onSelect(parent.runId)}
-              >
+              <InlineButton tone="muted" onClick={() => onSelect(parent.runId)}>
                 <T>
                   Part of <Var>{parent.title}</Var>
                 </T>
@@ -1846,13 +1842,7 @@ function WorkflowAgentCard({
           {start !== null ? (
             <div className="mt-1 text-xs">
               {" "}
-              <InlineButton
-                tone="muted"
-
-                aria-expanded={all}
-
-                onClick={() => setAll(!all)}
-              >
+              <InlineButton tone="muted" aria-expanded={all} onClick={() => setAll(!all)}>
                 {all ? gt`Show less` : gt`Show more`}
               </InlineButton>
             </div>
@@ -2059,20 +2049,13 @@ function WorkflowQuestionCard({
       {reason === null || (question.thread !== null && reachable) ? (
         <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {reason === null ? (
-            <InlineButton
-              tone="muted"
-
-              disabled={busy}
-
-              onClick={() => setReason("")}
-            >
+            <InlineButton tone="muted" disabled={busy} onClick={() => setReason("")}>
               <T>Add a reason</T>
             </InlineButton>
           ) : null}
           {question.thread === null || !reachable ? null : (
             <InlineButton
               tone="muted"
-
               onClick={() => question.thread !== null && onOpenThread(question.thread)}
             >
               <T>Ask the agent first</T>

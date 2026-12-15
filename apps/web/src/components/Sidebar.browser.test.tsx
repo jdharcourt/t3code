@@ -246,13 +246,14 @@ it("opens only the chosen project, puts working projects and chats first and ret
   useUiStateStore.getState().setSidebarProjectScopeKeys([]);
   const idle = project("archive");
   const busy = project("studio");
-  const working = { ...threadShell(busy.id, 2), remoteWorking: true };
+  const working = {
+    ...threadShell(busy.id, 2),
+    id: ThreadId.make("studio-working"),
+    remoteWorking: true,
+  };
+  const idleThread = threadShell(busy.id, 1);
   vi.mocked(useProjects).mockReturnValue([idle, busy]);
-  vi.mocked(useQuietThreadShells).mockReturnValue([
-    threadShell(idle.id, 0),
-    threadShell(busy.id, 1),
-    working,
-  ]);
+  vi.mocked(useQuietThreadShells).mockReturnValue([threadShell(idle.id, 0), idleThread, working]);
   vi.mocked(useThreadRouteTarget).mockReturnValue(null);
   vi.mocked(useHandleNewThread).mockReturnValue({
     activeDraftThread: null,
@@ -284,9 +285,13 @@ it("opens only the chosen project, puts working projects and chats first and ret
   await expect.element(screen.getByText("Thread 2").first()).toBeVisible();
   expect(
     [...screen.container.querySelectorAll("[data-thread-item]")].map((row) =>
-      row.getAttribute("data-thread-item")?.split("thread-").at(-1),
+      row.getAttribute("data-thread-item"),
     ),
-  ).toEqual(["2", "1"]);
+  ).toEqual(
+    [working, idleThread].map((thread) =>
+      scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)),
+    ),
+  );
   await userEvent.click(screen.getByRole("button", { name: "All projects", exact: true }));
   await userEvent.click(screen.getByRole("button", { name: /^archive.*1 chat/i }));
   await expect.element(screen.getByText("Thread 0").first()).toBeVisible();

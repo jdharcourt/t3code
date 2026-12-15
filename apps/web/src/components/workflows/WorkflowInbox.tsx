@@ -1026,22 +1026,14 @@ export function WorkflowInbox({
         !lookupFailed ? (
           <T>
             This environment has no run with that link.{" "}
-            <InlineButton
-              tone="muted"
-
-              onClick={leaveNamed}
-            >
+            <InlineButton tone="muted" onClick={leaveNamed}>
               Back to the runs
             </InlineButton>
           </T>
         ) : (
           <>
             {unlisted.error}{" "}
-            <InlineButton
-              tone="muted"
-
-              onClick={leaveNamed}
-            >
+            <InlineButton tone="muted" onClick={leaveNamed}>
               <T>Back to the list</T>
             </InlineButton>
           </>
@@ -1064,11 +1056,7 @@ export function WorkflowInbox({
             <T>
               A workflow ties agents, code, schedules and questions to you into one run that
               survives restarts. Write one under{" "}
-              <InlineButton
-                tone="muted"
-
-                onClick={onOpenDefinitions}
-              >
+              <InlineButton tone="muted" onClick={onOpenDefinitions}>
                 Definitions
               </InlineButton>
               , or ask an agent to.{" "}

@@ -3654,7 +3654,6 @@ function OpenCommandPaletteDialog(props: {
                 <Button
                   variant="ghost-muted"
                   size="icon-xs"
-
                   aria-label={gt`Back`}
                   onClick={popView}
                 >
