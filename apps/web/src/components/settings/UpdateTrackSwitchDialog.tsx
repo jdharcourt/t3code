@@ -93,7 +93,8 @@ function SwitchPlan({
   const m = useMessages();
   const updateState = useDesktopUpdateState();
   const { environments } = useEnvironments();
-  const crossesLocal = desktopUpdateChannelOf(APP_VERSION) !== release.channel;
+  const runningVersion = updateState?.currentVersion ?? APP_VERSION;
+  const crossesLocal = desktopUpdateChannelOf(runningVersion) !== release.channel;
   const updatesOff = localUpdaterStaysPut(updateState, release.channel);
   // After a partial switch this app may already be on the track; then only remotes move.
   const switchesLocal = crossesLocal && !updatesOff;
@@ -114,7 +115,7 @@ function SwitchPlan({
   );
   // This app's reinstall restarts every server it hosts, so each of their databases must allow it.
   const localBlocked = localSwitchBlockReason(
-    APP_VERSION,
+    runningVersion,
     release,
     environments.filter(isHostedByThisApp).map((environment) => ({
       connected: environment.connection.phase === "connected",
@@ -125,7 +126,7 @@ function SwitchPlan({
     m,
   );
 
-  const run = async () => {
+  const run = async (downloadOnly: boolean) => {
     const bridge = window.desktopBridge;
     if (!bridge) return;
     // Stay open while the feed is checked; the run's own progress takes over after.
@@ -149,6 +150,11 @@ function SwitchPlan({
       return;
     }
     const { local } = prepared;
+    if (downloadOnly) {
+      if (local?.status === "available")
+        await downloadLocalUpdate(bridge, { notifyDownloaded: true });
+      return;
+    }
     const result = await settlePromise(() =>
       everything.run(
         local === null
@@ -213,7 +219,10 @@ function SwitchPlan({
       confirmLabel={checking ? gt`Checking…` : gt`Switch to ${{ label }}`}
       busy={checking}
       disabledReason={switchesLocal && localBlocked !== null ? localBlocked : idle.disabledReason}
-      onConfirm={() => void run()}
+      {...(switchesLocal && localBlocked === null && updateState?.enabled
+        ? { onDownloadLocal: () => void run(true) }
+        : {})}
+      onConfirm={() => void run(false)}
     />
   );
 }

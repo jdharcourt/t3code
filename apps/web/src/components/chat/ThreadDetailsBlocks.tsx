@@ -184,7 +184,7 @@ export function ThreadDetailsBlocks(props: {
                   <ThreadDetailsSection
                     headingId={`thread-details-${run[0]!.id}-group-heading`}
                     title={groupTitles[group]}
-                    showHeading={false}
+                    showHeading={props.density === "full"}
                     separated={false}
                   >
                     <div className="flex flex-col">{rows}</div>

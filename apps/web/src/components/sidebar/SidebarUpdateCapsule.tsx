@@ -7,7 +7,7 @@ import { cn } from "~/lib/utils";
 import { environmentIdsKey } from "~/state/environmentAtomList";
 import { environmentUpdateStatesAtom } from "~/state/server";
 import { useServerUpdate } from "../ServerUpdateAction";
-import { Button } from "../ui/button";
+import { Button, InlineButton, notraButtonDepth } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
 import {
   describeUpdateCapsule,
@@ -128,7 +128,8 @@ export function SidebarUpdateCapsule({
     <Popover>
       <div
         className={cn(
-          "relative ml-auto flex h-8 w-8 shrink-0 items-center justify-end rounded-full bg-sidebar-control-surface text-sidebar-foreground transition-[width] duration-200 ease-out motion-reduce:transition-none",
+          notraButtonDepth({ variant: "outline" }),
+          "ml-auto flex h-8 w-8 shrink-0 items-center justify-end rounded-lg border transition-[width] duration-200 ease-out motion-reduce:transition-none",
           restartSeconds === null
             ? "@min-[5rem]/sidebar-update:w-full"
             : "@min-[12rem]/sidebar-update:w-full",
@@ -143,7 +144,7 @@ export function SidebarUpdateCapsule({
               aria-label={
                 view.slow ? `${view.label} ${view.slow.status} ${view.slow.elapsed}` : view.label
               }
-              className="absolute inset-0 cursor-pointer rounded-full outline-hidden ring-ring hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset"
+              className="absolute inset-0 cursor-pointer rounded-[inherit] outline-hidden ring-ring hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset"
             />
           }
         />
@@ -159,16 +160,14 @@ export function SidebarUpdateCapsule({
           ) : null}
         </span>
         {view.action !== null ? (
-          <button
-            type="button"
+          <span
             className={cn(
-              "relative hidden shrink-0 cursor-pointer pr-3 pl-1.5 text-xs underline decoration-muted-foreground/60 underline-offset-3 hover:decoration-current transition-opacity duration-200 ease-out starting:opacity-0 motion-reduce:transition-none",
+              "relative hidden shrink-0 pr-3 pl-1.5 text-xs transition-opacity duration-200 ease-out starting:opacity-0 motion-reduce:transition-none",
               expandedControlClassName,
             )}
-            onClick={runAction}
           >
-            {actionLabel}
-          </button>
+            <InlineButton onClick={runAction}>{actionLabel}</InlineButton>
+          </span>
         ) : null}
         <span
           className={cn(

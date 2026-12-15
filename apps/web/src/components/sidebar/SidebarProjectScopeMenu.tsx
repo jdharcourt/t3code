@@ -6,7 +6,13 @@ import type {
   ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
-import { CheckIcon, FolderIcon, FolderPlusIcon, SettingsIcon } from "lucide-react";
+import {
+  CheckIcon,
+  ChevronsUpDownIcon,
+  FolderIcon,
+  FolderPlusIcon,
+  SettingsIcon,
+} from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -37,7 +43,7 @@ import {
   ComboboxTrigger,
 } from "../ui/combobox";
 import { TooltipScrollDismissArea } from "../ui/tooltip";
-import { SidebarHeaderIconButton } from "./SidebarThreadHeader";
+import { SidebarMenuButton } from "../ui/sidebar";
 
 const ALL_PROJECTS_SCOPE_VALUE = "all";
 
@@ -240,8 +246,9 @@ export function SidebarProjectScopeMenu({
     >
       <ComboboxTrigger
         render={
-          <SidebarHeaderIconButton
-            label={
+          <SidebarMenuButton
+            variant="outline"
+            aria-label={
               scopedProjectGroups.length > 0
                 ? gt`Projects: ${{
                     projects: scopedProjectGroups.map((project) => project.displayName).join(", "),
@@ -282,6 +289,12 @@ export function SidebarProjectScopeMenu({
         ) : (
           <FolderIcon className="size-4" />
         )}
+        <span className="min-w-0 flex-1 truncate text-sm font-medium text-sidebar-foreground">
+          {scopedProjectGroups.length > 0
+            ? scopedProjectGroups.map((project) => project.displayName).join(", ")
+            : gt`All projects`}
+        </span>
+        <ChevronsUpDownIcon className="size-3.5" />
       </ComboboxTrigger>
       {/* Refocusing the trigger after a pointer close shows its focus ring and opens its tooltip. */}
       <ComboboxPopup

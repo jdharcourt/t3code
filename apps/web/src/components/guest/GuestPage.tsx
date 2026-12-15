@@ -785,14 +785,16 @@ function GuestComposer({
             <T>The owner approves each message</T>
           </p>
         )}
-        <button
+        <Button
+          variant="message"
+          size="icon"
+          loading={sending}
           type="submit"
           aria-label={gt({ context: "verb, sends the message" })`Send`}
           disabled={sending || (text.trim() === "" && files.length === 0)}
-          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-message-action text-message-action-foreground shadow-xs hover:bg-message-action-hover focus-visible:outline-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-64"
         >
           <ArrowUpIcon aria-hidden className="size-4" />
-        </button>
+        </Button>
       </div>
     </form>
   );

@@ -1141,9 +1141,9 @@ function RightPanelTab(
       {audio === "none" || !audioRuntimeTabId ? null : (
         <SharedTooltipTrigger
           render={
-            <button
-              type="button"
-              className="cursor-pointer flex size-4 shrink-0 items-center justify-center rounded-sm hover:bg-muted"
+            <Button
+              variant="ghost-muted"
+              size="icon-tiny"
               aria-label={audio === "muted" ? gt`Unmute ${{ title }}` : gt`Mute ${{ title }}`}
               onClick={(event) => {
                 event.stopPropagation();
@@ -1157,7 +1157,7 @@ function RightPanelTab(
               ) : (
                 <Volume2Icon className="size-3" />
               )}
-            </button>
+            </Button>
           }
           label={audio === "muted" ? gt`Unmute tab` : gt`Mute tab`}
         />

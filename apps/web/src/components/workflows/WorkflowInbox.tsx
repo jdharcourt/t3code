@@ -49,7 +49,7 @@ import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { textDirection } from "../../textDirection";
 import ChatMarkdown from "../ChatMarkdown";
-import { Button } from "../ui/button";
+import { Button, InlineButton } from "../ui/button";
 import { Input } from "../ui/input";
 import { Kbd } from "../ui/kbd";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
@@ -1026,24 +1026,24 @@ export function WorkflowInbox({
         !lookupFailed ? (
           <T>
             This environment has no run with that link.{" "}
-            <button
-              type="button"
-              className="cursor-pointer underline underline-offset-2 hover:text-foreground"
+            <InlineButton
+              tone="muted"
+
               onClick={leaveNamed}
             >
               Back to the runs
-            </button>
+            </InlineButton>
           </T>
         ) : (
           <>
             {unlisted.error}{" "}
-            <button
-              type="button"
-              className="cursor-pointer underline underline-offset-2 hover:text-foreground"
+            <InlineButton
+              tone="muted"
+
               onClick={leaveNamed}
             >
               <T>Back to the list</T>
-            </button>
+            </InlineButton>
           </>
         )
       }
@@ -1064,13 +1064,13 @@ export function WorkflowInbox({
             <T>
               A workflow ties agents, code, schedules and questions to you into one run that
               survives restarts. Write one under{" "}
-              <button
-                type="button"
-                className="underline underline-offset-2 hover:text-foreground"
+              <InlineButton
+                tone="muted"
+
                 onClick={onOpenDefinitions}
               >
                 Definitions
-              </button>
+              </InlineButton>
               , or ask an agent to.{" "}
               <a
                 href={WORKFLOWS_GUIDE_URL}

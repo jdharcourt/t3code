@@ -3651,14 +3651,15 @@ function OpenCommandPaletteDialog(props: {
         ...(isSubmenu
           ? {
               startAddon: (
-                <button
-                  type="button"
-                  className="flex cursor-pointer items-center"
+                <Button
+                  variant="ghost-muted"
+                  size="icon-xs"
+
                   aria-label={gt`Back`}
                   onClick={popView}
                 >
                   <ArrowLeftIcon />
-                </button>
+                </Button>
               ),
             }
           : isBrowsing

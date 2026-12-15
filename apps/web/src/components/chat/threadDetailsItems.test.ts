@@ -19,7 +19,7 @@ describe("thread details items", () => {
     },
     {
       legacy: false,
-      items: { usage: true, retired: false, gitActions: false },
+      items: { usage: true, retired: false, gitActions: false, context: false },
       usage: true,
       context: false,
       gitActions: false,
@@ -34,6 +34,21 @@ describe("thread details items", () => {
     expect(visibility.servers).toBe(true);
     expect(visibility.gitActions).toBe(row.gitActions);
     expect(visibility.repositories).toBe(false);
+  });
+
+  it("shows task and context readouts unless they were hidden", () => {
+    const defaults = { threadDetailsItems: {}, threadDetailsUsageEnabled: false };
+    expect(resolveThreadDetailsVisibility(defaults)).toMatchObject({
+      context: true,
+      tasks: true,
+      usage: false,
+    });
+    expect(
+      resolveThreadDetailsVisibility({
+        ...defaults,
+        threadDetailsItems: { context: false, tasks: false },
+      }),
+    ).toMatchObject({ context: false, tasks: false });
   });
 
   it.each([{}, { gitActions: false }])(

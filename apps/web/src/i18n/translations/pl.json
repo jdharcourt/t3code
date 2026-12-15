@@ -8734,6 +8734,9 @@
   "663f4b255cfd45d7": "Dokończone",
   "3fa8f2db539948b2": "Wczytywanie",
   "b655b62eded46c1a": "Nie udało się wczytać starszych wątków. Ponów",
+  "9eda62107551fc6d": "Wszystkie projekty",
+  "3a16e63273d7d383": "Projekty",
+  "2763be595fdda7ff": "Wszystkie czaty",
   "08ff4b5e32bc46b8": "Brak pasujących projektów.",
   "6392f9e0f61ae70c": "Nie ma jeszcze projektów",
   "19df05d390e2c3ae": "Pokaż wszystkie projekty",
@@ -9280,7 +9283,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesty", "mr": "merge requesty", "other": "pull requesty" }
+            {
+              "cr": "change requesty",
+              "mr": "merge requesty",
+              "other": "pull requesty"
+            }
           ]
         ],
         "many": [
@@ -9289,7 +9296,11 @@
           [
             "term",
             "select",
-            { "cr": "change requestów", "mr": "merge requestów", "other": "pull requestów" }
+            {
+              "cr": "change requestów",
+              "mr": "merge requestów",
+              "other": "pull requestów"
+            }
           ]
         ],
         "one": [
@@ -9298,7 +9309,11 @@
           [
             "term",
             "select",
-            { "cr": "change request", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "change request",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -9307,7 +9322,11 @@
           [
             "term",
             "select",
-            { "cr": "change requesta", "mr": "merge requesta", "other": "pull requesta" }
+            {
+              "cr": "change requesta",
+              "mr": "merge requesta",
+              "other": "pull requesta"
+            }
           ]
         ]
       }
@@ -10339,6 +10358,27 @@
   "984c25ffcae69300": "Dodaj backend",
   "08570ee0982df89d": "Parowanie...",
   "3bbae7c96b6cbfc3": "Otwórz aplikację",
+  "d18b8eb91943588e": "Tło czatu",
+  "9f0c151bc57039a1": "Orbita",
+  "4d1ca1d3b45b246d": "Wieża widokowa",
+  "ae86b455b1547c49": "Maszt radiowy",
+  "bc7d58e041a67fb8": "Góry Teton",
+  "67587599872d748d": "Apollo 11",
+  "494a9b600680e00a": "Wschód Ziemi",
+  "aad616903fb7926f": "Twój obraz",
+  "1ae72be1040f04e5": "Wybierz prawidłowy plik PNG, JPEG lub WebP o rozmiarze do 8 MB i rozdzielczości do 32 megapikseli.",
+  "0ce25172c9a456e6": "Nie udało się zapisać obrazu na tym urządzeniu. Sprawdź dostępne miejsce i spróbuj ponownie.",
+  "da40b3b52a1803dc": [["percent"], "%"],
+  "12aabe2e6f9c8afa": "Krycie tła",
+  "5063b609c641053c": "Wybierz tło",
+  "2498af57ec98b828": "Tło czatu",
+  "d640678a33091576": "Grafika pikselowa",
+  "a8df97cfd5acb3d8": "Wygeneruj inny wariant",
+  "58db02ec368466ee": "Zdjęcia ASCII",
+  "bc23fa0ae683adeb": "Bez tła",
+  "b6cd95e8f29bcbe0": "Zastąp obraz",
+  "3b94d2f786e8ad58": "Prześlij obraz",
+  "214d49c94d47405a": "ASCII",
   "4ece402ab42212cd": [["seconds"], "s"],
   "8e4c1631604e90ae": [["minutes"], "m ", ["seconds"], "s"],
   "bd43ef78050fc7b2": [["hours"], "h ", ["minutes"], "m"],
@@ -11154,6 +11194,7 @@
   ],
   "5e304d3afa0b58f1": "Ucięte przez sterowanie",
   "4e3942af3dfcf2dc": "Synchronizuj minimapę z dźwiękiem systemowym",
+  "2f19d0d1193ddf10": "tapeta obraz grafika pikselowa ASCII Spotify krycie",
   "73b77a70fe8f8de2": "Widoczna minimapa automatycznie reaguje na wszystkie dźwięki urządzenia, w tym rozmowy i powiadomienia. Uruchomienie wymaga dostępu do ekranu. Przechwytywanie obrazu kończy się natychmiast. Dźwięk pozostaje na urządzeniu i nigdy nie jest zapisywany.",
   "823d3d690f50920d": "Nie udało się rozpocząć synchronizacji z dźwiękiem systemowym. Sprawdź uprawnienia dostępu do ekranu i dźwięku systemowego.",
   "a060187e70ab99ff": "Nowy model",
@@ -14737,7 +14778,17 @@
   "ec4bf0bce12d6b9c": "Podlinkowywanie...",
   "3e42814d5a07cf27": "Podlinkuj",
   "2fa87a620c5db1e0": "Podlinkuj pull requesta",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " chce scalić do ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " chce scalić do ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Nie udało się zapisać dostępu opiekuna",
   "0132728080519974": [
     "Nie udało się skopiować linku do ",
@@ -16583,7 +16634,14 @@
   "90084d8fffa782d8": "Powiązane przez Ciebie",
   "d7ed527e069220cf": "Utworzone z tego wątku",
   "8f6d43742110dd63": "Powiązane przez agenta",
-  "a3d03da7c8b9912e": ["powiązano", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "powiązano",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Znalezione w stacku",
   "edd5611a96a67013": "Odrzucone",
   "3d6039f3e56f6448": "Oczekiwanie na stan hosta",
@@ -17192,6 +17250,7 @@
   "ae855c2abea26b43": "Pokazuj grafikę Dev lub Nightly w nagłówku panelu bocznego.",
   "a995ac8a302b6845": "Kolory i motywy",
   "ae718f151c87307e": "Interfejs",
+  "1271271ab88edabb": "Wybierz grafikę pikselową, zdjęcie ASCII lub obraz zapisany na tym urządzeniu.",
   "409e93ab18470e6c": "Dopasuj kontrast kolorów i obramowań w całym interfejsie.",
   "08e2a3703f431839": "Przywróć domyślny kontrast",
   "8f3d078ad0b3d58a": "Kontrast",
@@ -17359,7 +17418,12 @@
     [
       "count",
       "plural",
-      { "few": "sekundy", "many": "sekund", "one": "sekunda", "other": "sekundy" }
+      {
+        "few": "sekundy",
+        "many": "sekund",
+        "one": "sekunda",
+        "other": "sekundy"
+      }
     ]
   ],
   "ec045fc4902f8611": "Interwał sprawdzania stanu dostawcy",
@@ -17810,6 +17874,12 @@
   "ee07cdc25d1562d0": "Zaktualizuj Codex",
   "c4e68ca143d1cb28": "Zmień konto",
   "d356add77d113720": "Rozłącz",
+  "37800767bf39caed": "Nie udało się usunąć zapisanych danych logowania. Spróbuj rozłączyć się ponownie.",
+  "fd4e113515e062bd": "Sesja wygasła. Rozłącz się i zaloguj ponownie.",
+  "ceeaab1db87402cc": "Dane odtwarzania są niedostępne. Waypost spróbuje ponownie automatycznie.",
+  "390b2f964d56a0c1": "Sprawdzanie odtwarzania…",
+  "61e071d3d502cdc3": "Zmiany sceny dotyczą aktualnie odtwarzanej playlisty.",
+  "413374e783e91f7b": "Włącz playlistę, aby automatycznie zmienić scenę.",
   "ad6392ce4488c5dc": "Użyj istniejącego CLI",
   "a7c971fa72a5be93": "Urządzenia T3 Connect",
   "9cadf972da80c2d7": ["Unieważnić ", ["name"], "?"],
@@ -19414,6 +19484,23 @@
   "6d08f0285e2bbf34": "Dodaj folder",
   "b7820a37d8ff1918": "Repozytoria w tym folderze są częścią projektu, gdy tylko się w nim znajdą. Dodaj folder, aby sprowadzić jeden z innego miejsca.",
   "111a44209dc6e701": "Usuń",
+  "3006acee004acebf": "Krycie",
+  "912539764786967b": "Spotify",
+  "e346a286ad34d4c1": "Okładka bieżącej playlisty",
+  "003448e566b325cd": "Kopiuj URI przekierowania",
+  "987c2d4c310e9e2a": "Otwórz playlistę",
+  "d0ce64e38ecb5cc6": "Tła",
+  "f8132ba9b01a8550": "Waypost sprawdza stan odtwarzania, gdy to okno jest widoczne. Każda playlista ma własną scenę. Wstrzymaj odtwarzanie, aby wrócić do zwykłego tła.",
+  "1516a93a0587a248": "Wklej adres URL przekierowania",
+  "973237a2ec9f3b4e": "Po zalogowaniu skopiuj z przeglądarki cały adres zaczynający się od 127.0.0.1. Przeglądarka może zgłosić błąd połączenia. Wklej tutaj adres w ciągu pięciu minut.",
+  "809da88b8998d886": "Zacznij od nowa",
+  "837e201750534746": "Dodaj ten URI przekierowania do swojej aplikacji w panelu dewelopera Spotify.",
+  "3b097df62834fe96": "Panel dewelopera",
+  "34235d8f76cdf442": "Identyfikator klienta Spotify",
+  "e61d0e1f99b49cd4": "Użyj tylko publicznego identyfikatora. Nie ujawniaj sekretu klienta.",
+  "4f49f69707080c3e": "Nie udało się połączyć. Sprawdź identyfikator klienta i URI przekierowania, a następnie zaloguj się ponownie.",
+  "25ab04961654abf1": "Połącz ze Spotify",
+  "9f466e597c82ac16": "Zaloguj się przez Spotify",
   "daafb41c2b3c066f": "W pliku workspace",
   "2c5c798252f91fdc": "Dodaj",
   "7e4d1ce9725c2327": "Śledź repozytorium lub folder w dowolnym miejscu na komputerze tego projektu.",
@@ -20725,6 +20812,7 @@
   "a468efeb1dea3419": "Sprawdzaj procesy, użycie zasobów i logi w tym środowisku.",
   "87cd79254ab0a7e9": "Sprawdzaj procesy, użycie zasobów i logi w jednym środowisku naraz.",
   "191fbce0f977ee6b": "Aplikacja",
+  "002dfc36bebabce4": "Niezależny interfejs do T3 Code. Waypost nie jest powiązany z T3 Tools, Inc.",
   "479399190a553894": "Organizacja",
   "515276a96c03e6f4": [
     "To środowisko jest zarządzane przez ",
@@ -20743,7 +20831,7 @@
   "cbf6a6bbc17e75e1": "Pokazuj powiadomienie, gdy inny wątek kończy się, kończy się niepowodzeniem lub wymaga danych wejściowych lub zatwierdzenia, gdy ta aplikacja ma fokus.",
   "83ca942c7163904f": "Łącz pasujące repozytoria między środowiskami.",
   "609da998ca13521e": "Kolejność projektów w selektorze projektów na pasku bocznym i palecie poleceń.",
-  "b4c541137a76b351": "Zwiń wątki robocze i monitorowane do sekcji roboczej. Wracają na górę skrzynki odbiorczej, gdy potrzebują Cię. Nudny pasek boczny w Laboratorium nie ma sekcji roboczej.",
+  "aa650be5b45e1687": "Pokazuj działające i monitorujące czaty na górze listy. Gdy będą wymagać Twojej uwagi, wrócą do skrzynki odbiorczej.",
   "e815f49e5abedcfd": "Pytaj przed odpięciem wątku z sekcji przypiętych.",
   "41210f99adeeba78": "Wymagaj drugiego kliknięcia akcji archiwizacji w wierszu, zanim wątek zostanie zarchiwizowany.",
   "84f3d2cefc8d2a74": "Pytaj przed usunięciem wątku i jego historii czatu.",
@@ -20762,6 +20850,7 @@
   "126a28a1ad4b2d57": "Połącz środowisko, aby wybrać jego model generowania tekstu.",
   "5fe5a45199fa9c07": "Brak dostępnych dostawców generowania tekstu.",
   "99ceba64591c9257": "Wyświetl diagnostykę",
+  "e398e4f5da6b8d8c": "Zobacz kod źródłowy",
   "66647e8c8123a51f": "Wyświetl politykę",
   "6d59e1e516e53d17": "Wyświetl licencje",
   "717fd012104018c8": "Zarchiwizowane",
@@ -22974,7 +23063,7 @@
   "5d79960ab601b701": "Wybierz skrót",
   "2fbd421139ce3c29": "Wstecz",
   "c4828c33d09ed09c": "Do przodu",
-  "18600b36873c0a35": "Strona główna T3 Code",
+  "939b0bac24518bef": "Strona główna Waypost",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -23080,6 +23169,18 @@
   "47b0ec14afc8d78e": ", niepowodzenie",
   "d65c42826207b5ea": ", gotowe",
   "ed6d7d499e49f776": ", pracuje",
+  "994985765c9d39a5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " czat"],
+        "few": [["count"], " czaty"],
+        "many": [["count"], " czatów"],
+        "other": [["count"], " czatu"]
+      }
+    ]
+  ],
   "e2d530b6975f1016": "Ukryj powiadomienie o aktualizacji dostawcy",
   "3cef7762c22f5fb1": "Ukryj do zmiany stanu dostawcy",
   "0d3c18666db35887": ["Działania dla grupy ", ["name"]],
@@ -23293,6 +23394,8 @@
       "v": "v"
     }
   ],
+  "dc2dba10a4ff852d": ["Pozostało ", ["percent"], "%"],
+  "e4686494b7b12320": ["Reset za ", ["time"]],
   "bd552766bcbbe3b3": "Aplikacja desktopowa",
   "d34613bf880c6c24": "Nic do zaktualizowania",
   "9f1635a2f4fa4dad": [
@@ -23396,6 +23499,8 @@
   "3d9a2f6b9c114039": "Dostawcy",
   "f4baf8deafbb227d": "Pominięte",
   "f938bb483eb3d189": "uruchamia się ponownie jako ostatni",
+  "421e67ad11e648e3": "Zapisz ten kanał i pobierz aktualizację tutaj bez ponownego uruchamiania ani wprowadzania zmian na innych komputerach.",
+  "0fb545b752a8ba9d": "Pobierz dla tej aplikacji",
   "c7a96a282279387e": "zaktualizuj T3 Code na tym komputerze",
   "4a537961b4c9ed6d": "niepołączony",
   "b65827a0bb2842d9": "wymaga ręcznej aktualizacji",
@@ -24826,6 +24931,7 @@
   "dad537d19fd2b20d": [["free"], " wolne z ", ["total"]],
   "5e392fe6184a9cfd": ["Zajęto ", ["percent"], "%"],
   "41301931ddd142c7": ["Zajęto ", ["used"], " z ", ["total"], ", ", ["free"], " wolne"],
+  "db60450b1e45f4ff": "Wybierz widoczne elementy",
   "8c4d63afc3ec27fc": "Mało miejsca na dysku",
   "efe351f7ec99eea8": "Nie udało się odczytać tej odpowiedzi.",
   "15dd6ee655517763": "Nie udało się wznowić mowy.",
@@ -25351,7 +25457,20 @@
   "a0a40e4f3b7652dd": [["label"], ": wpisy"],
   "6bfbb7478e35f0f6": "słownik",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" przez ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " przez ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ]
 }

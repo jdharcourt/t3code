@@ -1,123 +1,45 @@
-<p align="center">
-  <a href="https://t3.codes">
-    <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
-  </a>
-</p>
+# Waypost
 
-<h1 align="center">T3 Code</h1>
+Waypost is an unofficial fork of [T3 Code](https://github.com/pingdotgg/t3code). It is independent of T3 Tools, Inc. and is neither endorsed nor maintained by them.
 
-<p align="center">The open-source control plane for coding agents.</p>
+Waypost is a custom desktop frontend. Your existing T3 Code installation runs the local server, manages permissions and keeps your conversations.
 
-<p align="center">
-  <a href="https://t3.codes/download"><strong>Download</strong></a> ·
-  <a href="https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824">iOS</a> ·
-  <a href="https://play.google.com/store/apps/details?id=com.t3tools.t3code">Android</a> ·
-  <a href="https://app.t3.codes">Web</a> ·
-  <a href="./docs/README.md">Docs</a> ·
-  <a href="https://discord.gg/jn4EGJjrvv">Discord</a>
-</p>
+## Open Waypost
 
-<p align="center">
-  <a href="https://t3.codes">
-    <img src="./.github/readme/hero.webp" width="100%" alt="T3 Code on desktop with a finished Claude thread, next to the phone app asking to approve a command from Codex" />
-  </a>
-</p>
+1. Download `waypost-web.tar.gz` from the [latest Waypost release](https://github.com/jdharcourt/waypost/releases/latest) and extract it to a folder you control.
+2. In T3 Code, choose **View → Use Custom Frontend** and select the folder containing `index.html`. Review the trust prompt. This folder and future changes to it run with the app’s permissions.
+3. Choose a project to see its chats. **All projects** returns to the directory, where projects with running chats appear first. **All threads** opens the combined inbox.
 
-T3 Code runs the coding agents on your machine and gives them one fast interface. Start a thread at your desk, then approve the next step from your phone.
+**Usage** shows the tightest account limits and when they reset. The controls in the right panel let you choose which project, Git, task, and context details to display.
 
-It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code, fx, and any [ACP](./docs/user/providers-acp.md) agent. If an agent is set up on your computer, T3 Code can control it.
+To go back, choose **View → Restore Bundled Frontend**. See the [desktop frontend guide](./docs/user/custom-frontends.md) for recovery instructions.
 
-## What you get
+## Backgrounds
 
-- **Your subscriptions.** T3 Code does not resell tokens. It drives the agents you are already signed in to.
-- **Every agent in one place.** Change models in the middle of a thread. Let Claude hand a task to Codex.
-- **Desktop, web, and phone.** One server, and every client shows the same threads. There are apps for iOS and Android.
-- **Remote ready.** Run agents on any machine. Connect over your local network, Tailscale, or [T3 Connect](./docs/user/remote-access.md).
-- **Git built in.** Each thread can work in its own worktree. Review the diff, then commit, push, and open a pull request with one button.
-- **Fast.** Performance is a feature here. We measure it, and we treat a dropped frame as a bug.
-- **Open.** Source code is MIT licensed. If you don't like something, fork it under your own branding (see [Trademarks and forks](#trademarks-and-forks)).
+Open **Chat background** in the sidebar or under **Settings → Appearance**. Select a landscape, generate another variation, or turn a photograph into ASCII. Uploaded PNG, JPEG, and WebP files stay on the device. Waypost re-encodes one local image at a time. **Remove** deletes that copy.
 
-## Install
+**Connect Spotify** is optional. Add `http://127.0.0.1:43821/spotify/callback` to your app in the [Spotify developer dashboard](https://developer.spotify.com/dashboard). Enter the public client ID in Waypost, sign in through the browser, then paste the full return address into Waypost. The loopback page can show a connection error because the return address is copied manually. Keep the address and any credentials private.
 
-### Desktop app
+Waypost uses [PKCE](https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow) and requests read-only playback status. While the window is visible, the playing playlist selects a repeatable scene. Pick another scene to remember it for that playlist. Pausing restores the regular background. The original cover links to Spotify in the details panel so no text obscures the artwork. Disconnecting removes the saved sign-in and playlist choices on this device. You can also [revoke access at Spotify](https://www.spotify.com/account/apps/).
 
-[Download T3 Code](https://t3.codes/download) for macOS, Windows, or Linux. You can also use a package manager:
+## Nightly updates
 
-| Platform       | Command                                                              |
-| -------------- | -------------------------------------------------------------------- |
-| macOS          | `brew install --cask t3-code`                                        |
-| Windows        | `winget install T3Tools.T3Code` or `scoop install extras/t3code`     |
-| Arch Linux     | `yay -S t3code-bin`                                                  |
-| Nix            | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`         |
-| Debian, Ubuntu | `.deb` from [Releases](https://github.com/pingdotgg/t3code/releases) |
+The [Waypost workflow](./.github/workflows/waypost-nightly.yml) follows the published T3 Code nightly feed. A successful build tests a merge before advancing the fork and publishing its web archive. A source conflict or failed test stops the update. The desktop app and its server use T3 Code’s own update track in **Settings → About**. Save your work before installing a downloaded desktop update.
 
-If you haven't added the Extras bucket, run `scoop bucket add extras` before installing with Scoop.
+On macOS, with Python 3.9 or later, run the following command from this checkout to install the latest release in `~/Library/Application Support/Waypost/web`. It checks GitHub’s SHA-256 digest and stages the files before replacing the entry point.
 
-### Command line
-
-This installs the `t3` command. Run `t3` to start the server and open the web app.
-
-```bash
-curl -fsSL https://t3.codes/install.sh | sh
+```sh
+python3 packaging/waypost/update.py
 ```
 
-On Windows, in PowerShell:
+Select that folder as the custom frontend once. To follow future releases automatically, open this checkout in T3 Code and run **Follow Waypost nightlies on Mac** from the project scripts, or run `python3 packaging/waypost/update.py --follow`. Keep the command open to receive updates. A successful update reloads the frontend. The updater leaves the desktop app and servers running and does not register a background service.
 
-```powershell
-irm https://t3.codes/install.ps1 | iex
-```
+To build from source, follow [the development guide](./docs/operations/00_development.md), run `vp build` in `apps/web`, and select `apps/web/dist`. The [upstream documentation](./docs/README.md) covers agent setup, source control and connected environments.
 
-To try it once without an install, run `npx t3@latest`.
+## Credits
 
-### Phone
+The controls use [Notra UI](https://ui.usenotra.com/introduction) registry components, including its [button](https://ui.usenotra.com/components/button), input, switch and step slider, adapted to the host app’s existing controls. The sidebar, card layout and visual treatment also draw on Notra and [Hoplite](https://hoplite.sh/).
 
-Get the app from the [App Store](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code). Then follow [remote access](./docs/user/remote-access.md) to connect it to your computer.
+The three pixel scenes are drawn in [code](./apps/web/src/components/backgrounds/pixelScenes.ts). The ASCII scenes use public-domain photographs of [the Tetons by Ansel Adams](https://commons.wikimedia.org/wiki/File:Adams_The_Tetons_and_the_Snake_River.jpg), [Buzz Aldrin on Apollo 11](https://commons.wikimedia.org/wiki/File:Aldrin_Apollo_11.jpg), and [Earth from the Moon](https://commons.wikimedia.org/wiki/File:Earth-moon.jpg). Spotify logos and artwork belong to their respective owners and follow [Spotify’s design guidelines](https://developer.spotify.com/documentation/design).
 
-### Sign in to an agent
-
-T3 Code needs one agent that is installed and signed in. For example, install [Claude Code](https://claude.com/product/claude-code) and run `claude auth login`, or install [Codex CLI](https://developers.openai.com/codex/cli) and run `codex login`.
-
-[Provider setup](./docs/user/install.md#providers) has the steps for each agent. [Install T3 Code](./docs/user/install.md) covers nightly builds, AppImage, WSL, and NixOS.
-
-## "Wait, what are you selling me?"
-
-Nothing. We built T3 Code because we wanted the best possible development experience with agents. We were inspired by existing solutions like the Codex desktop app, Conductor, Claude Desktop and Cursor Glass, but none met our bar.
-
-We wanted something performant, remote-ready, and truly open. If we ever go the wrong direction, we want you to have everything you need to fork the source code and build the tool that you want, under your own name and branding.
-
-## Documentation
-
-- [Install and first run](./docs/user/install.md)
-- [Remote access from a phone or another machine](./docs/user/remote-access.md)
-- [Permission modes](./docs/user/permission-modes.md)
-- [Source control](./docs/user/source-control.md)
-- [Connect outside agents over MCP](./docs/user/outside-agents.md)
-- [FAQ](./docs/user/faq.md)
-
-[All docs](./docs/README.md) has the full list.
-
-## Contributing
-
-We have limited review capacity. Small, focused fixes are the most likely to be merged. Features need an approved discussion first.
-
-- Read [CONTRIBUTING.md](./CONTRIBUTING.md) before you report a bug or open a pull request.
-- Put feature requests in [Ideas](https://github.com/pingdotgg/t3code/discussions/categories/ideas).
-- Build from source with the [development runbook](./docs/operations/00_development.md#first-checkout). The [architecture overview](./docs/internals/01_architecture.md) explains how it works.
-- Get help in [Discord](https://discord.gg/jn4EGJjrvv).
-
-## License
-
-The source code in this repository is licensed under the [MIT License](./LICENSE).
-
-## Trademarks and forks
-
-The MIT license applies **only to the source code**. It does not grant any rights to T3 Tools, Inc.'s trademarks, branding, or trade dress, including the **T3 Code** name, wordmark, logos, and application icons.
-
-If you fork, redistribute, or build on T3 Code's source code:
-
-- **Use your own branding.** Replace the T3 Code name, wordmark, logos, and application icons in any public fork, redistributed build, website, package, or app store listing.
-- **Be explicitly clear that your project is unofficial.** Do not use the T3 Code name, wordmark, logo, or branding in your own projects without making it unmistakably clear that your project is unofficial and not affiliated with or endorsed by T3 Tools, Inc.
-
-Using our name, wordmark, logo, or branding in a way that suggests official status or affiliation is trademark infringement and unlawful. **Any project indicating or implying that it is an official version of T3 Code when it is not will be pursued to the full extent of the law.**
-
-See [TRADEMARK.md](./TRADEMARK.md) for the full trademark and branding policy.
+The upstream source is distributed under the [MIT license](./LICENSE). See the [trademark policy](./TRADEMARK.md) for branding restrictions.

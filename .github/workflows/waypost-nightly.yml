@@ -1,0 +1,140 @@
+name: Waypost nightly
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23,53 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: waypost-nightly
+  cancel-in-progress: false
+
+jobs:
+  track:
+    if: github.repository == 'jdharcourt/waypost' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.feed.outputs.tag }}
+    steps:
+      - id: feed
+        name: Resolve the published nightly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 https://github.com/pingdotgg/t3code/releases/download/update-feed/nightly.json | jq -er .tag_name)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+$ ]]
+          gh api "repos/pingdotgg/t3code/releases/tags/$tag" --jq .published_at | grep -Eq '^[0-9]{4}-'
+          current=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=1" --jq '.[0].tag_name // ""')
+          if [[ "$current" != "waypost-$tag-${GITHUB_SHA:0:12}" ]]; then
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: track
+    if: needs.track.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      tree: ${{ steps.merge.outputs.tree }}
+      nightly: ${{ steps.merge.outputs.nightly }}
+    env:
+      TAG: ${{ needs.track.outputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: merge
+        name: Merge the official source into the fork
+        run: bash .github/scripts/waypost-nightly.sh "$TAG"
+      - uses: ./.github/actions/setup-ci-deps
+        with:
+          install-args: --frozen-lockfile --filter @t3tools/monorepo --filter @t3tools/web... --filter @t3tools/desktop... --filter t3... --filter @t3tools/scripts... --filter ./oxlint-plugin-t3code
+      - name: Check release installation
+        run: python3 -B -m unittest discover -s packaging/waypost
+      - name: Test navigation, chat and personalization
+        working-directory: apps/web
+        run: |
+          node node_modules/playwright/cli.js install --with-deps --only-shell chromium
+          vp test run --maxWorkers=2 \
+            src/components/Sidebar{,.shortcuts,.search}.browser.test.tsx \
+            src/components/sidebar/Sidebar{UpdatePill,ProviderUpdatePill}.browser.test.tsx \
+            src/components/Sidebar.logic.test.ts \
+            src/components/Sidebar.drag.test.ts \
+            src/components/AppSidebarLayout.browser.test.tsx \
+            src/shortcuts/chatRouteCommands.test.ts \
+            src/components/chat/ComposerPrimaryActions.browser.test.tsx \
+            src/components/chat/ThreadDetails{Card,Panel}.browser.test.tsx \
+            src/components/chat/threadDetailsItems.test.ts \
+            src/components/backgrounds \
+            src/components/ui/button.browser.test.tsx \
+            src/components/settings/updateTrackSwitch.logic.test.ts \
+            src/components/ui/toast.browser.test.tsx \
+            src/themeBoot.test.ts
+      - name: Build the custom frontend
+        working-directory: apps/web
+        run: |
+          APP_VERSION="${TAG#v}" vp build
+          test -s dist/index.html
+          tar --exclude='*.map' --exclude='.vite' --exclude='.well-known' -C dist -czf "$RUNNER_TEMP/waypost-web.tar.gz" .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: waypost-web
+          path: ${{ runner.temp }}/waypost-web.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    needs: [track, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.track.outputs.tag }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: merge
+        name: Reproduce the tested merge without running build code
+        run: bash .github/scripts/waypost-nightly.sh "$TAG"
+      - name: Verify the tested source
+        env:
+          BUILT_TREE: ${{ needs.build.outputs.tree }}
+          BUILT_NIGHTLY: ${{ needs.build.outputs.nightly }}
+          UPSTREAM_SHA: ${{ steps.merge.outputs.nightly }}
+        run: |
+          test "$(git write-tree)" = "$BUILT_TREE"
+          test "$UPSTREAM_SHA" = "$BUILT_NIGHTLY"
+          if git rev-parse --verify -q MERGE_HEAD >/dev/null; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "chore: sync T3 Code $TAG"
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: waypost-web
+          path: ${{ runner.temp }}/waypost
+      - name: Advance main and publish the verified frontend
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          head=$(git rev-parse HEAD)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            git -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/main
+          fi
+          gh release create "waypost-$TAG-${head:0:12}" "$RUNNER_TEMP/waypost/waypost-web.tar.gz" \
+            --target "$head" --latest --title "Waypost · ${TAG#v}" \
+            --notes "Unofficial Waypost frontend for T3 Code $TAG. Extract the archive and select the folder containing index.html in View → Use Custom Frontend."

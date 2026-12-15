@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { useState } from "react";
 import { isElectron } from "~/env";
+import { BackgroundPicker } from "../backgrounds/BackgroundPicker";
 import { useMinimapAudioSync } from "../chat/minimapAudioSync";
 import { msg, useGT, useMessages, type Msg } from "gt-react";
 import {
@@ -179,6 +180,11 @@ export function AppearanceSettingsPanel() {
       </SettingsSection>
 
       <SettingsSection id="appearance-interface" title={gt`Interface`}>
+        <SettingsRow
+          {...searchableSetting("chat-background")}
+          description={gt`Choose pixel art, ASCII photographs or an image saved on this device.`}
+          control={<BackgroundPicker />}
+        />
         <SettingsRow
           {...searchableSetting("setting-appearance-contrast")}
           description={gt`Adjust the contrast of colors and borders across the interface.`}

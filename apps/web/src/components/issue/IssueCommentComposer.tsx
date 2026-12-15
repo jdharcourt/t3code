@@ -26,7 +26,6 @@ import { ComposerSurface } from "../chat/ComposerSurface";
 import { readableFailure } from "../pullRequest/pullRequestDetail.logic";
 import { Button } from "../ui/button";
 import { Menu, MenuPopup, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "../ui/menu";
-import { Spinner } from "../ui/spinner";
 import { toastManager } from "../ui/toast";
 
 /** The thread composer's card, floating over the issue's timeline, with a comment as its message. */
@@ -178,9 +177,11 @@ export function IssueCommentComposer({
                 </Menu>
               ) : null}
               <TextFieldSpeechControls speech={speech} disabled={locked} />
-              <button
+              <Button
+                variant="message"
+                size="icon"
+                loading={submitting}
                 type="submit"
-                className="flex size-8 items-center justify-center rounded-full bg-message-action text-message-action-foreground shadow-xs transition-all duration-150 enabled:cursor-pointer enabled:shadow-message-action/24 enabled:inset-shadow-control-highlight hover:scale-105 hover:bg-message-action-hover active:shadow-none active:inset-shadow-control-pressed disabled:pointer-events-none disabled:bg-foreground/12 disabled:text-muted-foreground disabled:shadow-none"
                 disabled={submitDisabled}
                 aria-label={
                   submitting
@@ -188,12 +189,8 @@ export function IssueCommentComposer({
                     : gt({ context: "verb, posts the comment" })`Comment`
                 }
               >
-                {submitting ? (
-                  <Spinner size="sm" aria-hidden />
-                ) : (
-                  <ArrowUpIcon aria-hidden className="size-4" />
-                )}
-              </button>
+                <ArrowUpIcon aria-hidden className="size-4" />
+              </Button>
             </div>
           </form>
         </ComposerSurface.Host>

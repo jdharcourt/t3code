@@ -42,7 +42,12 @@ import { createModelSelection, pickModelSelection } from "@t3tools/shared/model"
 import { resolvePastedPath } from "@t3tools/shared/path";
 import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
-import { APP_VERSION, HOSTED_APP_CHANNEL, HOSTED_APP_CHANNEL_LABEL } from "../../branding";
+import {
+  APP_BASE_NAME,
+  APP_VERSION,
+  HOSTED_APP_CHANNEL,
+  HOSTED_APP_CHANNEL_LABEL,
+} from "../../branding";
 import { AboutVersionTitle } from "./AboutVersionTitle";
 import { CliCommandSettingsRow } from "./CliCommandSettingsRow";
 import { MobileAppSettingsRow } from "./MobileAppSettingsRow";
@@ -214,7 +219,8 @@ function AboutVersionSection() {
   // A switch that failed part way leaves this app or a server on the other track.
   // With its updater off, a switch cannot move this app, so it is not counted.
   const appOffTrack =
-    updateState?.enabled !== false && desktopUpdateChannelOf(APP_VERSION) !== selectedUpdateChannel;
+    updateState?.enabled !== false &&
+    desktopUpdateChannelOf(updateState?.currentVersion ?? APP_VERSION) !== selectedUpdateChannel;
   const unswitchedMachines =
     (appOffTrack ? 1 : 0) +
     environments.filter(
@@ -974,8 +980,8 @@ export function GeneralSettingsPanel() {
           {...setting("working-shelf")}
           description={
             <T>
-              Fold working and monitoring threads into a Working section. They return to the top of
-              the inbox when they need you. The boring sidebar in Labs has no Working section.
+              Keep running and monitoring threads at the top of the thread list. They return to the
+              inbox when they need you.
             </T>
           }
           resetAction={
@@ -2617,6 +2623,25 @@ export function AboutSettingsPanel() {
   return (
     <SettingsPageContainer>
       <SettingsSection id="about" title={gt`App`}>
+        <SettingsRow
+          title={APP_BASE_NAME + " " + APP_VERSION}
+          description={gt`Independent frontend for T3 Code. Waypost is unaffiliated with T3 Tools, Inc.`}
+          control={
+            <Button
+              size="sm"
+              variant="outline"
+              render={
+                <a
+                  href="https://github.com/jdharcourt/waypost"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              }
+            >
+              <T>View source</T>
+            </Button>
+          }
+        />
         {primaryPolicy ? (
           <SettingsRow
             title={gt`Organization`}

@@ -1,3 +1,4 @@
+import { Button } from "./button";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
@@ -16,9 +17,10 @@ export function PanelTabCloseButton({
   tooltip,
 }: PanelTabCloseButtonProps) {
   const button = (
-    <button
-      type="button"
-      className="cursor-pointer group/close relative flex size-4 shrink-0 items-center justify-center rounded-sm hover:bg-muted"
+    <Button
+      variant="ghost-muted"
+      size="icon-tiny"
+      className="group/close"
       aria-label={label}
       onClick={onClick}
     >
@@ -26,7 +28,7 @@ export function PanelTabCloseButton({
         {children}
       </span>
       <X className="hidden size-3 group-hover/tab:block group-focus-visible/close:block" />
-    </button>
+    </Button>
   );
 
   if (!tooltip) return button;

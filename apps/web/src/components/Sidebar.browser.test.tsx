@@ -231,6 +231,68 @@ function threadShell(projectId: ProjectId, index: number): EnvironmentThreadShel
   });
 }
 
+it("opens only the chosen project, puts working projects and chats first and returns to the directory", async () => {
+  using stack = new DisposableStack();
+  const previous = getClientSettings();
+  stack.defer(() => __setClientSettingsForTests(previous));
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    boringSidebarEnabled: true,
+    sidebarWorkingShelfEnabled: true,
+    sidebarProjectSortOrder: "manual",
+  });
+  const scope = useUiStateStore.getState().sidebarProjectScopeKeys;
+  stack.defer(() => useUiStateStore.getState().setSidebarProjectScopeKeys(scope));
+  useUiStateStore.getState().setSidebarProjectScopeKeys([]);
+  const idle = project("archive");
+  const busy = project("studio");
+  const working = { ...threadShell(busy.id, 2), remoteWorking: true };
+  vi.mocked(useProjects).mockReturnValue([idle, busy]);
+  vi.mocked(useQuietThreadShells).mockReturnValue([
+    threadShell(idle.id, 0),
+    threadShell(busy.id, 1),
+    working,
+  ]);
+  vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+  vi.mocked(useHandleNewThread).mockReturnValue({
+    activeDraftThread: null,
+    activeThread: null,
+    defaultProjectRef: null,
+    defaultProjectFallbackReady: true,
+    handleNewThread: vi.fn(),
+    routeDraftId: null,
+    routeThreadRef: null,
+  });
+  const reveal = { observedKey: null, pendingKey: null };
+  await using screen = await render(
+    <SidebarProvider>
+      <Sidebar showProjects onShowProjectsChange={vi.fn()} routeReveal={reveal} />
+    </SidebarProvider>,
+  );
+  expect(
+    screen
+      .getByTestId("sidebar-project-folder")
+      .all()
+      .map((row) =>
+        row.element().querySelector("[data-project-folder]")?.getAttribute("data-project-folder"),
+      ),
+  ).toEqual(["local:/projects/studio", "local:/projects/archive"]);
+  const studio = screen.getByRole("button", { name: /^studio.*2 chats.*1 working/i });
+  await userEvent.click(studio);
+  const shelf = screen.getByRole("button", { name: /^Working\s*1$/ });
+  if (shelf.element().getAttribute("aria-expanded") !== "true") await userEvent.click(shelf);
+  await expect.element(screen.getByText("Thread 2").first()).toBeVisible();
+  expect(
+    [...screen.container.querySelectorAll("[data-thread-item]")].map((row) =>
+      row.getAttribute("data-thread-item")?.split("thread-").at(-1),
+    ),
+  ).toEqual(["2", "1"]);
+  await userEvent.click(screen.getByRole("button", { name: "All projects", exact: true }));
+  await userEvent.click(screen.getByRole("button", { name: /^archive.*1 chat/i }));
+  await expect.element(screen.getByText("Thread 0").first()).toBeVisible();
+  await expect.element(screen.getByText("Thread 2")).not.toBeInTheDocument();
+});
+
 describe("sidebar render isolation", () => {
   // regression: #33100 Cmd+J re-rendered every sidebar row, which took hundreds of ms with many threads
   it("does not re-render thread rows when a quick Mod shortcut opens and focuses the terminal", async () => {
@@ -436,7 +498,7 @@ describe("sidebar render isolation", () => {
     // Search stays isolated from thread rows, commits via Enter, and deep reopen skips row 0..5.
     const beforeSearch = rowRenders();
     await userEvent.type(searchInput, "project-095");
-    await expect.element(page.getByText("project-095")).toBeVisible();
+    await expect.element(page.getByRole("listbox").getByText("project-095")).toBeVisible();
     expect(rowRenders() - beforeSearch, "searching projects re-rendered thread rows").toBe(0);
     await userEvent.keyboard("{Enter}");
     await expect.element(searchInput).not.toBeInTheDocument();
@@ -447,14 +509,14 @@ describe("sidebar render isolation", () => {
     vi.mocked(projectFaviconUrlAtom).mockClear();
     await userEvent.click(screen.getByRole("combobox", { name: "Projects: project-095" }));
     const reopenedSearch = page.getByPlaceholder("Search projects...");
-    await expect.element(page.getByText("project-095")).toBeVisible();
+    await expect.element(page.getByRole("listbox").getByText("project-095")).toBeVisible();
     await vi.waitFor(() => expect(requestedMenuProjectCwds().size).toBeGreaterThan(0));
     expect(requestedMenuProjectCwds().has("/projects/project-002")).toBe(false);
 
     await userEvent.type(reopenedSearch, "project-001");
     await expect.element(page.getByText("project-001")).toBeVisible();
     await userEvent.clear(reopenedSearch);
-    await expect.element(page.getByText("project-095")).toBeVisible();
+    await expect.element(page.getByRole("listbox").getByText("project-095")).toBeVisible();
 
     await userEvent.keyboard("{ArrowDown}{Shift>}{Enter}{/Shift}");
     await vi.waitFor(() =>

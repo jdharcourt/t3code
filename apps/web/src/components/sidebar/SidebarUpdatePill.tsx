@@ -12,7 +12,6 @@ import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime
 import { isElectron } from "../../env";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { cn } from "../../lib/utils";
 import { ensureLocalApi } from "../../localApi";
 import { useDesktopUpdateState } from "../../state/desktopUpdate";
 import { usePrimaryManagedPolicy } from "../../state/managedPolicy";
@@ -571,27 +570,13 @@ function SidebarUpdateControl() {
       );
     } else {
       const updateButton = (
-        <button
-          type="button"
+        <Button
+          size="icon"
+          variant={showUpdateIconState ? "outline" : "ghost-muted"}
           aria-label={
             idleTooltip?.detail ? gt`${{ tooltip }}: ${{ detail: idleTooltip.detail }}` : tooltip
           }
           aria-disabled={isInteractionDisabled || undefined}
-          className={cn(
-            "inline-flex size-8 items-center justify-center rounded-full outline-hidden ring-ring transition-colors focus-visible:ring-2 focus-visible:ring-inset",
-            isInteractionDisabled ? "cursor-not-allowed" : "cursor-pointer",
-            showUpdateIconState
-              ? cn(
-                  "bg-sidebar-control-surface text-sidebar-foreground",
-                  !isInteractionDisabled && "hover:bg-sidebar-row-hover",
-                )
-              : cn(
-                  "text-(--sidebar-icon-color)",
-                  !isInteractionDisabled &&
-                    "hover:bg-sidebar-row-hover hover:text-sidebar-foreground",
-                ),
-            disabled && !showUpdateIconState && "opacity-60",
-          )}
           onClick={handleAction}
           onBlur={() => {
             suppressReleaseNotesFocusOpen.current = false;
@@ -617,7 +602,7 @@ function SidebarUpdateControl() {
           }}
         >
           {statusIcon}
-        </button>
+        </Button>
       );
 
       control = (

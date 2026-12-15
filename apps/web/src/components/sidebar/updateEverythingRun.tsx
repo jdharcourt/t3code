@@ -290,7 +290,8 @@ function takeSavedUpdateEverythingResult(): typeof SavedResult.Type | null {
 }
 
 export function showUpdateEverythingResult(result: UpdateEverythingResult, m: M): void {
-  const view = getUpdateEverythingToastView(result, APP_VERSION, m);
+  const local = AsyncResult.getOrElse(appAtomRegistry.get(desktopUpdateStateAtom), () => null);
+  const view = getUpdateEverythingToastView(result, local?.currentVersion ?? APP_VERSION, m);
   if (!view) return;
   toastManager.add(
     stackedThreadToast({
@@ -439,8 +440,8 @@ export function startDesktopUpdateLaunchNotice(m: M = mSource): () => void {
   return appAtomRegistry.subscribe(
     desktopUpdateStateAtom,
     (result) => {
-      const notAppliedVersion =
-        AsyncResult.getOrElse(result, () => null)?.notAppliedVersion ?? null;
+      const local = AsyncResult.getOrElse(result, () => null);
+      const notAppliedVersion = local?.notAppliedVersion ?? null;
       if (notAppliedVersion === null || notifiedNotAppliedVersion === notAppliedVersion) return;
       notifiedNotAppliedVersion = notAppliedVersion;
       toastManager.add(
@@ -448,7 +449,7 @@ export function startDesktopUpdateLaunchNotice(m: M = mSource): () => void {
           type: "error",
           title: m(msg("Update did not apply")),
           description: m(
-            msg`T3 Code is still on ${{ current: APP_VERSION }}. Install ${{ version: notAppliedVersion }} again from the update button.`,
+            msg`T3 Code is still on ${{ current: local?.currentVersion ?? APP_VERSION }}. Install ${{ version: notAppliedVersion }} again from the update button.`,
           ),
         }),
       );

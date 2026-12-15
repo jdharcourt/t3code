@@ -689,9 +689,9 @@ export function ComposerRestingImagePreviews({
         </button>
       ))}
       {counts.overflowCount > 0 ? (
-        <button
-          type="button"
-          className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border/70 bg-muted/60 font-medium text-secondary-label text-xs tabular-nums outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
+        <Button
+          variant="outline"
+          size="icon-sm"
           aria-label={gt`${plural(
             { count: counts.overflowCount },
             {
@@ -703,7 +703,7 @@ export function ComposerRestingImagePreviews({
           onClick={onShowMore}
         >
           +{counts.overflowCount}
-        </button>
+        </Button>
       ) : null}
     </div>
   );

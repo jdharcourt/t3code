@@ -136,12 +136,6 @@ function errorDescriptionClampClass(
 }
 
 const toastCornerDismissClass = "absolute z-20 -top-1.5 -right-1.5";
-const toastCornerOrbClass = cn(
-  "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border/60 bg-popover/92 text-muted-foreground shadow-sm outline-none backdrop-blur-sm",
-  "transition-[color,background-color,box-shadow] hover:bg-popover hover:text-foreground",
-  "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
-);
-
 function handleToastDismissClick(
   manager: typeof toastManager | typeof anchoredToastManager,
   toastId: ToastId,
@@ -197,11 +191,12 @@ function ToastExpandableSection({
 
   return (
     <div className="min-w-0">
-      <button
+      <Button
+        variant="ghost-muted"
+        size="micro"
         aria-expanded={open}
-        className="inline-flex cursor-pointer items-center gap-1 rounded-md py-0.5 text-left text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+
         onClick={() => setOpen((prev) => !prev)}
-        type="button"
       >
         {open ? (
           <ChevronUpIcon className="size-3.5 shrink-0 opacity-80" strokeWidth={2.25} />
@@ -209,7 +204,7 @@ function ToastExpandableSection({
           <ChevronDownIcon className="size-3.5 shrink-0 opacity-80" strokeWidth={2.25} />
         )}
         {open ? collapseLabel : expandLabel}
-      </button>
+      </Button>
       {open ? <div className={toastExpandablePanelClassName}>{children}</div> : null}
     </div>
   );
@@ -718,17 +713,18 @@ function Toasts({ position }: { position: ToastPosition }) {
                 toastId={toast.id}
               />
               <div className={toastCornerDismissClass}>
-                <button
+                <Button
+                  variant="outline"
+                  size="icon-xs"
                   aria-label={gt`Dismiss notification`}
-                  className={toastCornerOrbClass}
+
                   data-slot="toast-close"
                   onClick={() =>
                     handleToastDismissClick(toastManager, toast.id, toast.data?.onClose)
                   }
-                  type="button"
                 >
                   <XIcon className="size-3" strokeWidth={2.25} />
-                </button>
+                </Button>
               </div>
               <Toast.Content
                 className={cn(
@@ -825,9 +821,11 @@ function AnchoredToasts() {
                 ) : (
                   <>
                     <div className={toastCornerDismissClass}>
-                      <button
+                      <Button
+                        variant="outline"
+                        size="icon-xs"
                         aria-label={gt`Dismiss notification`}
-                        className={toastCornerOrbClass}
+
                         data-slot="toast-close"
                         onClick={() =>
                           handleToastDismissClick(
@@ -836,10 +834,9 @@ function AnchoredToasts() {
                             toast.data?.onClose,
                           )
                         }
-                        type="button"
                       >
                         <XIcon className="size-3" strokeWidth={2.25} />
-                      </button>
+                      </Button>
                     </div>
                     <Toast.Content
                       className={cn(

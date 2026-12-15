@@ -8007,6 +8007,9 @@
   "663f4b255cfd45d7": "Clos",
   "3fa8f2db539948b2": "Chargement",
   "b655b62eded46c1a": "Impossible de charger les fils plus anciens. Réessayer",
+  "9eda62107551fc6d": "Tous les projets",
+  "3a16e63273d7d383": "Projets",
+  "2763be595fdda7ff": "Toutes les discussions",
   "08ff4b5e32bc46b8": "Aucun projet correspondant.",
   "6392f9e0f61ae70c": "Pas encore de projet",
   "19df05d390e2c3ae": "Afficher tous les projets",
@@ -8431,7 +8434,11 @@
           [
             "term",
             "select",
-            { "cr": "demande de modification", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "demande de modification",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8440,7 +8447,11 @@
           [
             "term",
             "select",
-            { "cr": "demandes de modification", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "demandes de modification",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9425,6 +9436,27 @@
   "984c25ffcae69300": "Ajouter le backend",
   "08570ee0982df89d": "Appairage...",
   "3bbae7c96b6cbfc3": "Ouvrir l’app",
+  "d18b8eb91943588e": "Arrière-plan de la discussion",
+  "9f0c151bc57039a1": "Orbite",
+  "4d1ca1d3b45b246d": "Belvédère",
+  "ae86b455b1547c49": "Antenne radio",
+  "bc7d58e041a67fb8": "Massif des Tétons",
+  "67587599872d748d": "Apollo 11",
+  "494a9b600680e00a": "Lever de Terre",
+  "aad616903fb7926f": "Votre image",
+  "1ae72be1040f04e5": "Choisissez une image PNG, JPEG ou WebP valide de 8 Mo et 32 mégapixels maximum.",
+  "0ce25172c9a456e6": "Impossible d’enregistrer l’image sur cet appareil. Vérifiez l’espace disponible et réessayez.",
+  "da40b3b52a1803dc": [["percent"], " %"],
+  "12aabe2e6f9c8afa": "Opacité de l’arrière-plan",
+  "5063b609c641053c": "Choisir un arrière-plan",
+  "2498af57ec98b828": "Arrière-plan de la discussion",
+  "d640678a33091576": "Pixel art",
+  "a8df97cfd5acb3d8": "Générer une variante",
+  "58db02ec368466ee": "Photos ASCII",
+  "bc23fa0ae683adeb": "Aucun arrière-plan",
+  "b6cd95e8f29bcbe0": "Remplacer l’image",
+  "3b94d2f786e8ad58": "Importer une image",
+  "214d49c94d47405a": "ASCII",
   "4ece402ab42212cd": [["seconds"], " s"],
   "8e4c1631604e90ae": [["minutes"], " min ", ["seconds"], " s"],
   "bd43ef78050fc7b2": [["hours"], " h ", ["minutes"], " min"],
@@ -10221,6 +10253,7 @@
   ],
   "5e304d3afa0b58f1": "Interrompu par une réorientation",
   "4e3942af3dfcf2dc": "Synchroniser la minicarte avec le son du système",
+  "2f19d0d1193ddf10": "fond image pixel art ASCII Spotify opacité",
   "73b77a70fe8f8de2": "Quand la minicarte est visible, elle suit automatiquement tous les sons de cet appareil, y compris les appels et les alertes. L’accès à l’écran est requis au démarrage. La vidéo s’arrête immédiatement. Le son reste sur cet appareil et n’est jamais enregistré.",
   "823d3d690f50920d": "Impossible de démarrer la synchronisation avec l’audio du système. Vérifiez les autorisations d’accès à l’écran et à l’audio du système.",
   "a060187e70ab99ff": "Nouveau modèle",
@@ -13671,7 +13704,17 @@
   "ec4bf0bce12d6b9c": "Association...",
   "3e42814d5a07cf27": "Associer",
   "2fa87a620c5db1e0": "Associer une pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " veut fusionner dans ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " veut fusionner dans ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "Impossible d’enregistrer l’accès des mainteneurs",
   "0132728080519974": [
     "Impossible de copier le lien de la ",
@@ -15323,7 +15366,14 @@
   "90084d8fffa782d8": "Associée par vous",
   "d7ed527e069220cf": "Créée depuis ce fil",
   "8f6d43742110dd63": "Associée par l’agent",
-  "a3d03da7c8b9912e": ["associée", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "associée",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Trouvée dans la pile",
   "edd5611a96a67013": "Écartée",
   "3d6039f3e56f6448": "En attente de l’état de l’hôte",
@@ -15356,10 +15406,24 @@
   "5f029a6440de2840": "Éléments associés indisponibles",
   "f4c3f09d10b451b3": "L’environnement du fil n’est pas disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " associée"], "other": [["count"], " associées"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " associée"],
+        "other": [["count"], " associées"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " ouverte"], "other": [["count"], " ouvertes"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " ouverte"],
+        "other": [["count"], " ouvertes"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Surveillance : l’agent se réveille quand les checks se terminent, que quelqu’un commente ou que la branche entre en conflit",
   "15a560968264b0ed": "Ouvrir",
@@ -15887,6 +15951,7 @@
   "ae855c2abea26b43": "Afficher l’illustration Dev ou Nightly dans l’en-tête de la barre latérale.",
   "a995ac8a302b6845": "Couleurs et thèmes",
   "ae718f151c87307e": "Interface",
+  "1271271ab88edabb": "Choisissez du pixel art, une photo ASCII ou une image enregistrée sur cet appareil.",
   "409e93ab18470e6c": "Ajustez le contraste des couleurs et des bordures dans toute l’interface.",
   "08e2a3703f431839": "Réinitialiser le contraste à la valeur par défaut",
   "8f3d078ad0b3d58a": "Contraste",
@@ -16052,7 +16117,16 @@
   "e05df18a60c4310e": "Politique partagée",
   "1a242d5421628927": "Détermine si le travail en arrière-plan peut s’exécuter après le déclenchement d’un intervalle abonné.",
   "77fdf9a4e5c0285d": "Actualiser l’état des branches distantes en arrière-plan.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "seconde", "other": "secondes" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "seconde",
+        "other": "secondes"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalle de santé des fournisseurs",
   "bae66b38e31db722": "Actualise la disponibilité, les versions et l’état d’authentification des fournisseurs. Les mises à jour du catalogue de modèles suivent les vérifications de mise à jour des fournisseurs.",
   "4105164e21ea3baf": "Moniteur d’alimentation de l’hôte",
@@ -16468,6 +16542,12 @@
   "ee07cdc25d1562d0": "Mettre à jour Codex",
   "c4e68ca143d1cb28": "Changer de compte",
   "d356add77d113720": "Déconnecter",
+  "37800767bf39caed": "Impossible de supprimer la connexion enregistrée. Réessayez de vous déconnecter.",
+  "fd4e113515e062bd": "Session expirée. Déconnectez-vous, puis reconnectez-vous.",
+  "ceeaab1db87402cc": "Lecture indisponible. Waypost réessaiera automatiquement.",
+  "390b2f964d56a0c1": "Vérification de la lecture…",
+  "61e071d3d502cdc3": "Les changements de scène s’appliquent à la playlist en cours.",
+  "413374e783e91f7b": "Lancez une playlist pour changer de scène automatiquement.",
   "ad6392ce4488c5dc": "Utiliser la CLI existante",
   "a7c971fa72a5be93": "Appareils T3 Connect",
   "9cadf972da80c2d7": ["Révoquer ", ["name"], " ?"],
@@ -18035,6 +18115,23 @@
   "6d08f0285e2bbf34": "Ajouter un dossier",
   "b7820a37d8ff1918": "Les dépôts situés dans ce dossier font partie du projet dès qu’ils s’y trouvent. Ajoutez un dossier pour en intégrer un situé ailleurs.",
   "111a44209dc6e701": "Supprimer",
+  "3006acee004acebf": "Opacité",
+  "912539764786967b": "Spotify",
+  "e346a286ad34d4c1": "Pochette de la playlist en cours",
+  "003448e566b325cd": "Copier l’URI de redirection",
+  "987c2d4c310e9e2a": "Ouvrir la playlist",
+  "d0ce64e38ecb5cc6": "Arrière-plans",
+  "f8132ba9b01a8550": "Waypost consulte la lecture en cours quand cette fenêtre est visible. Chaque playlist a sa propre scène. Mettez la lecture en pause pour retrouver votre arrière-plan habituel.",
+  "1516a93a0587a248": "Collez l’URL de redirection",
+  "973237a2ec9f3b4e": "Après la connexion, copiez l’adresse complète commençant par 127.0.0.1 dans le navigateur. Celui-ci peut signaler une erreur de connexion. Collez l’adresse ici dans les cinq minutes.",
+  "809da88b8998d886": "Recommencer",
+  "837e201750534746": "Ajoutez cette URI de redirection à votre application dans le tableau de bord des développeurs Spotify.",
+  "3b097df62834fe96": "Tableau de bord des développeurs",
+  "34235d8f76cdf442": "ID client Spotify",
+  "e61d0e1f99b49cd4": "Utilisez uniquement l’ID public. Gardez le secret client confidentiel.",
+  "4f49f69707080c3e": "Connexion impossible. Vérifiez l’ID client et l’URI de redirection, puis reconnectez-vous.",
+  "25ab04961654abf1": "Connecter Spotify",
+  "9f466e597c82ac16": "Se connecter avec Spotify",
   "daafb41c2b3c066f": "Dans le fichier d’espace de travail",
   "2c5c798252f91fdc": "Ajouter",
   "7e4d1ce9725c2327": "Suivez un dépôt ou un dossier situé n’importe où sur la machine de ce projet.",
@@ -19338,6 +19435,7 @@
   "a468efeb1dea3419": "Inspectez les processus, l’utilisation des ressources et les journaux de cet environnement.",
   "87cd79254ab0a7e9": "Inspectez les processus, l’utilisation des ressources et les journaux d’un environnement à la fois.",
   "191fbce0f977ee6b": "App",
+  "002dfc36bebabce4": "Interface indépendante pour T3 Code. Waypost n’est pas affilié à T3 Tools, Inc.",
   "479399190a553894": "Organisation",
   "515276a96c03e6f4": [
     "Cet environnement est géré par ",
@@ -19356,7 +19454,7 @@
   "cbf6a6bbc17e75e1": "Affiche une notification quand un autre fil se termine, échoue ou attend une réponse ou une approbation pendant que l’app est active.",
   "83ca942c7163904f": "Regroupe les dépôts identiques de tous les environnements.",
   "609da998ca13521e": "Ordre des projets dans le sélecteur de la barre latérale et dans la palette de commandes.",
-  "b4c541137a76b351": "Regroupe les fils en cours et en surveillance dans une section En cours. Ils reviennent en haut de la boîte de réception quand ils ont besoin de vous. La barre latérale classique de Labs n’a pas de section En cours.",
+  "aa650be5b45e1687": "Gardez les discussions en cours et sous surveillance en haut de la liste. Elles reviennent dans la boîte de réception quand votre intervention est nécessaire.",
   "e815f49e5abedcfd": "Demande confirmation avant de désépingler un fil.",
   "41210f99adeeba78": "Exige un second clic sur le bouton d’archivage du fil avant de l’archiver.",
   "84f3d2cefc8d2a74": "Demande confirmation avant de supprimer un fil et son historique de discussion.",
@@ -19375,6 +19473,7 @@
   "126a28a1ad4b2d57": "Connectez un environnement pour choisir son modèle de génération de texte.",
   "5fe5a45199fa9c07": "Aucun fournisseur de génération de texte disponible.",
   "99ceba64591c9257": "Voir les diagnostics",
+  "e398e4f5da6b8d8c": "Voir le code source",
   "66647e8c8123a51f": "Voir la politique",
   "6d59e1e516e53d17": "Voir les licences",
   "717fd012104018c8": "Archivé",
@@ -21524,7 +21623,7 @@
   "5d79960ab601b701": "Choisir un raccourci",
   "2fbd421139ce3c29": "Revenir en arrière",
   "c4828c33d09ed09c": "Avancer",
-  "18600b36873c0a35": "Accueil T3 Code",
+  "939b0bac24518bef": "Accueil de Waypost",
   "aba2fe3ecdb4e1ed": [
     [
       "count",
@@ -21584,6 +21683,16 @@
   "47b0ec14afc8d78e": ", en échec",
   "d65c42826207b5ea": ", terminé",
   "ed6d7d499e49f776": ", en cours",
+  "994985765c9d39a5": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " discussion"],
+        "other": [["count"], " discussions"]
+      }
+    ]
+  ],
   "e2d530b6975f1016": "Ignorer l’avis de mise à jour du fournisseur",
   "3cef7762c22f5fb1": "Ignorer jusqu’au prochain changement de statut du fournisseur",
   "0d3c18666db35887": ["Actions du groupe ", ["name"]],
@@ -21777,6 +21886,8 @@
       "v": "v"
     }
   ],
+  "dc2dba10a4ff852d": [["percent"], " % restants"],
+  "e4686494b7b12320": ["Réinitialisation dans ", ["time"]],
   "bd552766bcbbe3b3": "App de bureau",
   "d34613bf880c6c24": "Rien à mettre à jour",
   "9f1635a2f4fa4dad": [
@@ -21862,6 +21973,8 @@
   "3d9a2f6b9c114039": "Fournisseurs",
   "f4baf8deafbb227d": "Ignorés",
   "f938bb483eb3d189": "redémarre en dernier",
+  "421e67ad11e648e3": "Enregistrez ce canal et téléchargez la mise à jour ici sans redémarrer ni modifier les autres machines.",
+  "0fb545b752a8ba9d": "Télécharger pour cette application",
   "c7a96a282279387e": "mettez à jour T3 Code sur cette machine",
   "4a537961b4c9ed6d": "non connecté",
   "b65827a0bb2842d9": "nécessite une mise à jour manuelle",
@@ -23252,6 +23365,7 @@
   "dad537d19fd2b20d": [["free"], " libres sur ", ["total"]],
   "5e392fe6184a9cfd": [["percent"], " % utilisé"],
   "41301931ddd142c7": [["used"], " sur ", ["total"], " utilisés, ", ["free"], " libres"],
+  "db60450b1e45f4ff": "Choisir les éléments à afficher",
   "8c4d63afc3ec27fc": "Espace disque faible",
   "efe351f7ec99eea8": "Impossible de lire cette réponse.",
   "15dd6ee655517763": "Impossible de reprendre la lecture.",
@@ -23758,7 +23872,20 @@
   "a0a40e4f3b7652dd": ["Entrées du ", ["label"]],
   "6bfbb7478e35f0f6": "dictionnaire",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" via ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " via ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ]
 }

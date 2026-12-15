@@ -2,8 +2,16 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/model
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
 import type { ContextMenuSource } from "@t3tools/contracts";
-import { ChevronDownIcon, PinIcon, PlusIcon } from "lucide-react";
-import { msg, T, useGT, useMessages, Var } from "gt-react";
+import {
+  ChevronDownIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  CircleXIcon,
+  LoaderCircleIcon,
+  PinIcon,
+  PlusIcon,
+} from "lucide-react";
+import { msg, part, plural, T, useGT, useMessages, Var } from "gt-react";
 import { memo, useState } from "react";
 
 import { cn } from "~/lib/utils";
@@ -13,7 +21,7 @@ import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
 import { useUiStateStore } from "../../uiStateStore";
 import { resolveSidebarFolderDot, resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import { ProjectFavicon } from "../ProjectFavicon";
-import { Button } from "../ui/button";
+import { Button, notraButtonDepth } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const PROJECT_DRAG_TYPE = "application/x-t3-project-folder";
@@ -49,6 +57,7 @@ export function sidebarFolderRowId(projectKey: string) {
 export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHeader(props: {
   group: SidebarProjectSnapshot;
   collapsed: boolean;
+  directoryWorkingCount?: number;
   hiddenThreads: readonly EnvironmentThreadShell[];
   onDragProject: ((key: string | null) => void) | undefined;
   draggedProject: SidebarProjectSnapshot | undefined;
@@ -63,7 +72,8 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
 }) {
   const gt = useGT();
   const m = useMessages();
-  const { group, collapsed, hiddenThreads } = props;
+  const { group, collapsed, hiddenThreads, directoryWorkingCount } = props;
+  const directory = directoryWorkingCount !== undefined;
   const [dragOver, setDragOver] = useState(false);
   const canDrop =
     props.onDragProject &&
@@ -87,17 +97,18 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         })),
       )
     : null;
-  const hasCount = collapsed && hiddenThreads.length > 0;
+  const hasCount = !directory && collapsed && hiddenThreads.length > 0;
+  const count = hiddenThreads.length;
   return (
     <li
       data-testid="sidebar-project-folder"
-      className="group/project-folder relative mt-2 list-none first:mt-0"
+      className={cn("group/project-folder relative list-none", !directory && "mt-2 first:mt-0")}
     >
       <button
         type="button"
         data-sidebar-row={rowId}
         data-project-folder={group.projectKey}
-        aria-expanded={!collapsed}
+        aria-expanded={directory ? undefined : !collapsed}
         draggable={!!props.onDragProject}
         onDragStart={(event) => {
           event.dataTransfer.setData(PROJECT_DRAG_TYPE, "");
@@ -135,18 +146,58 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
             contextMenuSourceOf(event),
           );
         }}
-        className="flex h-8 w-full cursor-pointer [&[draggable=true]]:cursor-grab items-center gap-2.5 rounded-(--control-radius) px-(--sidebar-row-content-inset) text-left outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-thread-move-over:bg-sidebar-row-hover data-thread-move-over:ring-1 data-thread-move-over:ring-inset data-thread-move-over:ring-primary/70"
+        className={cn(
+          "flex w-full cursor-pointer [&[draggable=true]]:cursor-grab items-center gap-2.5 rounded-(--control-radius) px-(--sidebar-row-content-inset) text-left outline-none hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-thread-move-over:bg-sidebar-row-hover data-thread-move-over:ring-1 data-thread-move-over:ring-inset data-thread-move-over:ring-primary/70 [corner-shape:squircle] transition-colors duration-150",
+          directory ? ["h-14 border px-2.5 pr-2", notraButtonDepth({ variant: "outline" })] : "h-8",
+        )}
       >
         <ProjectFavicon
           project={group}
           fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
-          className="pointer-events-none size-4 shrink-0"
+          className={cn("pointer-events-none shrink-0", directory ? "size-6" : "size-4")}
         />
-        <span
-          className="min-w-0 flex-1 truncate text-sm font-medium text-sidebar-foreground/90"
-          dir={textDirection(group.displayName)}
-        >
-          {group.displayName}
+        <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
+          <span
+            className={cn(
+              "max-w-full truncate text-sm font-medium text-sidebar-foreground",
+              directory && "font-semibold",
+            )}
+            dir={textDirection(group.displayName)}
+          >
+            {group.displayName}
+          </span>
+          {directory ? (
+            <span className="flex max-w-full items-center gap-1.5 text-xs text-sidebar-muted-foreground tabular-nums">
+              <span className="truncate">
+                {gt`${plural({ count }, { one: part`${{ count }} chat`, other: part`${{ count }} chats` })}`}
+              </span>
+              {directoryWorkingCount > 0 ? (
+                <span className="flex shrink-0 items-center gap-1 text-primary">
+                  <LoaderCircleIcon className="size-3 motion-safe:animate-spin" aria-hidden />
+                  {gt`${{ count: directoryWorkingCount }} working`}
+                </span>
+              ) : null}
+              {dot === "attention" ? (
+                <CircleAlertIcon
+                  className="size-3.5 text-warning-foreground"
+                  aria-label={gt`Needs you`}
+                  role="img"
+                />
+              ) : dot === "failed" ? (
+                <CircleXIcon
+                  className="size-3.5 text-error-foreground"
+                  aria-label={gt`Failed`}
+                  role="img"
+                />
+              ) : dot === "unread" ? (
+                <CircleCheckIcon
+                  className="size-3.5 text-success-foreground"
+                  aria-label={gt`Done`}
+                  role="img"
+                />
+              ) : null}
+            </span>
+          ) : null}
         </span>
         {group.pinned ? (
           <PinIcon
@@ -155,7 +206,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
             className="size-3 shrink-0 text-sidebar-muted-foreground"
           />
         ) : null}
-        {dot ? (
+        {!directory && dot ? (
           <span className={cn("size-1.5 shrink-0 rounded-full", FOLDER_DOT_CLASS_NAME[dot])}>
             <span className="sr-only">{m(FOLDER_DOT_LABEL[dot])}</span>
           </span>
@@ -164,7 +215,9 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         <span
           className={cn(
             "flex min-w-0 shrink-0 justify-end group-hover/project-folder:min-w-4 group-has-[[data-sidebar-action-for]:focus]/project-folder:min-w-4 pointer-coarse:min-w-4",
+            directory && "min-w-4",
             !hasCount &&
+              !directory &&
               "-ml-2.5 group-hover/project-folder:ml-0 group-has-[[data-sidebar-action-for]:focus]/project-folder:ml-0 pointer-coarse:ml-0",
           )}
         >
@@ -183,7 +236,13 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         />
       </button>
       {/* Sits over the count, which hides on hover or focus, and left of the chevron. */}
-      <span className="absolute inset-y-0 right-6 flex items-center opacity-0 focus-within:opacity-100 group-hover/project-folder:opacity-100 pointer-coarse:opacity-100">
+      <span
+        className={cn(
+          "absolute inset-y-0 right-6 flex items-center",
+          !directory &&
+            "opacity-0 focus-within:opacity-100 group-hover/project-folder:opacity-100 pointer-coarse:opacity-100",
+        )}
+      >
         <SharedTooltipTrigger
           render={
             <Button

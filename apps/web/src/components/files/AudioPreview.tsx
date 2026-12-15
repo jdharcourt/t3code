@@ -1,3 +1,4 @@
+import { Button } from "../ui/button";
 import { LoaderCircleIcon, PauseIcon, PlayIcon, XIcon, TriangleAlertIcon } from "lucide-react";
 import { useGT } from "gt-react";
 import { createContext, useContext, useRef, useState } from "react";
@@ -222,16 +223,12 @@ function AudioChip(props: AudioPreviewProps) {
         )}
       >
         {player}
-        <button
-          type="button"
+        <Button
+          variant={bubble ? "secondary" : "message"}
+          size="icon"
+          loading={loading}
           disabled={loading}
           onClick={toggle}
-          className={cn(
-            "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-transform active:scale-90 disabled:cursor-default",
-            bubble
-              ? "bg-message-action-foreground text-message-action"
-              : "bg-message-action text-message-action-foreground",
-          )}
           aria-label={
             props.failed
               ? gt`Audio unavailable. Open the file or retry playback.`
@@ -248,7 +245,7 @@ function AudioChip(props: AudioPreviewProps) {
             )}
             aria-hidden
           />
-        </button>
+        </Button>
         <span className="relative flex h-8 min-w-0 flex-1 items-center justify-between rounded-sm has-focus-visible:outline-2">
           {waveformBars.map((id, i) => (
             <span
@@ -289,14 +286,14 @@ function AudioChip(props: AudioPreviewProps) {
           {props.failed ? gt`Unavailable` : audioTime(Math.max(1, Math.round(total - position)))}
         </button>
         {remove && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon-xs"
             aria-label={gt`Discard recording`}
-            className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-info/15"
             onClick={remove}
           >
             <XIcon className="size-4" />
-          </button>
+          </Button>
         )}
       </span>
     );

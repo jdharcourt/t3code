@@ -835,11 +835,12 @@ function PublishRepositoryDialog(props: PublishRepositoryDialogProps) {
             </div>
 
             <div>
-              <button
-                type="button"
+              <Button
+                variant="ghost-muted"
+                size="micro"
+
                 onClick={() => setPublishAdvancedOpen((prev) => !prev)}
                 aria-expanded={publishAdvancedOpen}
-                className="flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
                 <ChevronDownIcon
                   className={cn(
@@ -848,7 +849,7 @@ function PublishRepositoryDialog(props: PublishRepositoryDialogProps) {
                   )}
                 />
                 <T context="publish dialog section of advanced options">Advanced</T>
-              </button>
+              </Button>
               {publishAdvancedOpen ? (
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1.5" htmlFor="publish-remote-name">
@@ -1819,6 +1820,21 @@ function CheckoutGitActionsControl({
                 aria-label={gt`${{ additions: changesTotals.insertions }} additions, ${{ deletions: changesTotals.deletions }} deletions`}
                 className="ml-auto flex shrink-0 items-baseline gap-2 ps-2 font-mono tabular-nums"
               >
+                {changesTotals.insertions + changesTotals.deletions > 0 ? (
+                  <span
+                    className="flex h-1.5 w-8 self-center overflow-hidden rounded-sm"
+                    aria-hidden="true"
+                  >
+                    <span
+                      className="bg-diff-addition-foreground"
+                      style={{ flex: changesTotals.insertions }}
+                    />
+                    <span
+                      className="bg-diff-deletion-foreground"
+                      style={{ flex: changesTotals.deletions }}
+                    />
+                  </span>
+                ) : null}
                 <span
                   aria-hidden="true"
                   className={

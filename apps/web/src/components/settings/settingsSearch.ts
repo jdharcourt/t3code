@@ -461,6 +461,12 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/appearance",
   },
   {
+    id: "chat-background",
+    title: msg("Chat background"),
+    to: "/settings/appearance",
+    searchTerms: [msg("wallpaper image pixel art ASCII Spotify opacity")],
+  },
+  {
     id: "environment-identification",
     title: msg("Environment identification"),
     to: "/settings/appearance",

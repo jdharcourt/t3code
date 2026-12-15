@@ -50,6 +50,7 @@ interface UpdateEverythingDialogProps {
   readonly rows: ReadonlyArray<UpdateEverythingRow>;
   readonly restarts: ReadonlyArray<RestartingMachine>;
   readonly onConfirm: () => void;
+  readonly onDownloadLocal?: () => void;
   /** Overrides the "Update N machines?" title, for an update-track switch. */
   readonly title?: string;
   readonly confirmLabel?: string;
@@ -102,6 +103,7 @@ function UpdateEverythingDialogContent({
   rows,
   restarts,
   onConfirm,
+  onDownloadLocal,
   cancelRef,
   title,
   confirmLabel,
@@ -280,6 +282,20 @@ function UpdateEverythingDialogContent({
             ) : null}
           </div>
         </ScrollArea>
+      ) : null}
+      {onDownloadLocal ? (
+        <div className="flex flex-wrap items-center gap-3 border-t border-border px-6 pt-4">
+          <div className="min-w-40 flex-1 text-sm text-muted-foreground">
+            <T>Save this track and download here without restarting or changing other machines.</T>
+          </div>
+          <Button
+            variant="outline"
+            disabled={busy || disabledReason !== null}
+            onClick={onDownloadLocal}
+          >
+            <T>Download for this app</T>
+          </Button>
+        </div>
       ) : null}
       <AlertDialogFooter>
         {disabledReason !== null ? (
