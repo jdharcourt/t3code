@@ -1,7 +1,7 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { groupIconFallbacks } from "@t3tools/client-runtime/state/project-grouping";
-import type { ContextMenuSource } from "@t3tools/contracts";
+import type { ContextMenuSource } from "@t3tools/contracts/ipc";
 import {
   ChevronDownIcon,
   CircleAlertIcon,
@@ -14,6 +14,7 @@ import {
 import { msg, part, plural, T, useGT, useMessages, Var } from "gt-react";
 import { memo, useState } from "react";
 
+import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { contextMenuSourceOf } from "../../contextMenuSource";
@@ -75,6 +76,7 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
   const { group, collapsed, hiddenThreads, directoryWorkingCount } = props;
   const directory = directoryWorkingCount !== undefined;
   const [dragOver, setDragOver] = useState(false);
+  const [cutOffName, setCutOffName] = useState<string | null>(null);
   const canDrop =
     props.onDragProject &&
     props.draggedProject &&
@@ -157,15 +159,25 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
           className={cn("pointer-events-none shrink-0", directory ? "size-6" : "size-4")}
         />
         <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
-          <span
-            className={cn(
-              "max-w-full truncate text-sm font-medium text-sidebar-foreground",
-              directory && "font-semibold",
-            )}
-            dir={textDirection(group.displayName)}
+          <SharedTooltipTrigger
+            render={
+              <span
+                ref={(name) => {
+                  if (name === null) return;
+                  return observeResize(name, () =>
+                    setCutOffName(name.scrollWidth > name.clientWidth ? group.displayName : null),
+                  );
+                }}
+                className="max-w-full truncate text-sm font-medium text-sidebar-foreground"
+                dir={textDirection(group.displayName)}
+              />
+            }
+            label={group.displayName}
+            align="start"
+            disabled={cutOffName !== group.displayName}
           >
             {group.displayName}
-          </span>
+          </SharedTooltipTrigger>
           {directory ? (
             <span className="flex max-w-full items-center gap-1.5 text-xs text-sidebar-muted-foreground tabular-nums">
               <span className="truncate">
