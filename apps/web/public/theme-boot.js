@@ -1,6 +1,6 @@
 (() => {
-  const LIGHT_BACKGROUND = "#faf9f5";
-  const DARK_BACKGROUND = "#191a17";
+  const LIGHT_BACKGROUND = "#ffffff";
+  const DARK_BACKGROUND = "#000000";
   const CUSTOM_THEMES_STORAGE_KEY = "t3code:themes:v1";
   const ENVIRONMENT_THEMES_STORAGE_KEY = "t3code:environment-themes:v1";
   const THEME_FOLLOW_SYSTEM_STORAGE_KEY = "t3code:theme-follow-system";
@@ -8,14 +8,14 @@
   const THEME_HALVES_STORAGE_KEY = "t3code:theme-halves:v1";
   const SPLASH_COLORS = {
     light: {
-      background: "#faf9f5",
+      background: "#ffffff",
       foreground: "#262626",
-      accent: "#91461e",
+      accent: "#4f46e5",
     },
     dark: {
-      background: "#191a17",
+      background: "#000000",
       foreground: "#f5f5f5",
-      accent: "#ecaa72",
+      accent: "#818cf8",
     },
   };
   // These are the runtime defaults used to complete a custom palette
@@ -365,3 +365,7 @@
     setThemeColor(fallbackColor);
   }
 })();
+
+// Set the desktop title before the browser parses the web build's channel into the window title.
+const desktopDisplayName = window.desktopBridge?.getAppBranding?.()?.displayName;
+if (desktopDisplayName) document.title = desktopDisplayName;

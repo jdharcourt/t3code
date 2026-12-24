@@ -21,11 +21,15 @@ export function resolveHostedAppChannelLabel(channel: string | null | undefined)
 export function resolveWebAppStageLabel(input: {
   readonly hostedAppChannel: string | null | undefined;
   readonly development: boolean;
+  readonly appVersion: string;
 }): string {
-  return (
+  const hosted = resolveHostedAppChannelLabel(input.hostedAppChannel);
+  if (hosted) return hosted;
+  return resolveServerBackedAppStageLabel({
+    primaryServerVersion: input.development ? null : input.appVersion,
     // oxlint-disable-next-line t3code/no-untranslated-copy -- release channel name, part of the product name
-    resolveHostedAppChannelLabel(input.hostedAppChannel) ?? (input.development ? "Dev" : "Beta")
-  );
+    fallbackStageLabel: input.development ? "Dev" : "Beta",
+  });
 }
 
 export function resolveServerBackedAppStageLabel(input: {

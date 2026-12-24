@@ -126,7 +126,7 @@ export function SpotifySetup({ onClose }: { onClose: () => void }) {
       </div>
       <p className="text-sm text-muted-foreground">
         <T>
-          Waypost reads playback while this window is visible. Each playlist gets its own scene.
+          T3 Code reads playback while this window is visible. Each playlist gets its own scene.
           Pause playback to return to your usual background.
         </T>
       </p>
@@ -270,7 +270,7 @@ export function SpotifyBackground({
             ) : status === "expired" ? (
               <T>Sign-in expired. Disconnect and sign in again.</T>
             ) : status === "unavailable" ? (
-              <T>Playback unavailable. Waypost will retry automatically.</T>
+              <T>Playback unavailable. T3 Code will retry automatically.</T>
             ) : status === "checking" ? (
               <T>Checking playback…</T>
             ) : playlist ? (

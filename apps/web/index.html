@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
-    <meta name="theme-color" content="#191a17" />
+    <meta name="theme-color" content="#000000" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
@@ -21,14 +21,14 @@
       }
 
       body {
-        background: #faf9f5;
+        background: #ffffff;
         color: #262626;
         font-family:
           -apple-system, BlinkMacSystemFont, "Inter Variable", "Segoe UI", system-ui, sans-serif;
       }
 
       html.dark body {
-        background: #191a17;
+        background: #000000;
         color: #f5f5f5;
       }
 
@@ -127,7 +127,7 @@
 
       #boot-error {
         --boot-error-fg: #262626;
-        --boot-error-bg: #faf9f5;
+        --boot-error-bg: #ffffff;
         --boot-error-line: color-mix(in srgb, currentColor 12%, transparent);
         display: flex;
         flex-direction: column;
@@ -141,7 +141,7 @@
 
       html.dark #boot-error {
         --boot-error-fg: #f5f5f5;
-        --boot-error-bg: #191a17;
+        --boot-error-bg: #000000;
       }
 
       html[data-theme-selected="true"] #boot-error {
@@ -348,13 +348,13 @@
       }
     </style>
     <!-- vite.config.ts stamps the web build's channel into this title. -->
-    <title>Waypost</title>
+    <title>T3 Code</title>
   </head>
   <body>
     <div id="root">
       <div id="boot-shell">
-        <div id="boot-shell-card" aria-label="Waypost splash screen">
-          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="Waypost" />
+        <div id="boot-shell-card" aria-label="T3 Code splash screen">
+          <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="T3 Code" />
           <div id="boot-shell-progress" hidden>
             <p id="boot-shell-progress-title">Finishing update</p>
             <div id="boot-shell-progress-track" aria-hidden="true">
@@ -366,7 +366,7 @@
               ><span id="boot-shell-progress-elapsed" aria-hidden="true"></span>
             </p>
             <p id="boot-shell-progress-hint" hidden>
-              This step can take a while with a lot of chat history. Waypost opens when it's done.
+              This step can take a while with a lot of chat history. T3 Code opens when it's done.
             </p>
           </div>
         </div>
