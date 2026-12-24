@@ -1188,9 +1188,22 @@ it("recovers a saved voice recording from IndexedDB when reloaded mid-upload", a
   await expect.element(page.getByText("Attach again")).not.toBeInTheDocument();
 });
 
+function showAllThreads() {
+  const key = "waypost:project-home";
+  const previous = localStorage.getItem(key);
+  localStorage.setItem(key, "false");
+  return {
+    [Symbol.dispose]() {
+      if (previous === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, previous);
+    },
+  };
+}
+
 // regression: #57058 clicking the open thread's sidebar row again left focus on the row
 it("clicking the open thread's sidebar row again keeps the composer ready to type", async () => {
   await page.viewport(1400, 900);
+  using _threadList = showAllThreads();
   const alpha = threadWithHistory("refocus-alpha", 1);
   const beta = threadWithHistory("refocus-beta", 1);
   using _environment = installFakeEnvironment([alpha, beta]);
@@ -1218,6 +1231,7 @@ it("clicking the open thread's sidebar row again keeps the composer ready to typ
 
 it("F2 right after clicking the open thread's sidebar row still starts its rename", async () => {
   await page.viewport(1400, 900);
+  using _threadList = showAllThreads();
   const alpha = threadWithHistory("rename-alpha", 1);
   const beta = threadWithHistory("rename-beta", 1);
   using _environment = installFakeEnvironment([alpha, beta]);
@@ -1253,6 +1267,7 @@ it("F2 right after clicking the open thread's sidebar row still starts its renam
 
 it("a confirmed sidebar rename shows the new title while the server is saving it", async () => {
   await page.viewport(1400, 900);
+  using _threadList = showAllThreads();
   const thread = threadWithHistory("rename-pending", 1);
   using _environment = installFakeEnvironment([thread], {
     acceptCommands: true,
