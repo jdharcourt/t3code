@@ -2815,7 +2815,7 @@ export function AboutSettingsPanel() {
               variant="outline"
               render={
                 <a
-                  href="https://github.com/jdharcourt/waypost"
+                  href="https://github.com/jdharcourt/t3code"
                   target="_blank"
                   rel="noopener noreferrer"
                 />

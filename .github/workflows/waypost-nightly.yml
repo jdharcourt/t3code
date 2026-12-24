@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   track:
-    if: github.repository == 'jdharcourt/waypost' && github.ref == 'refs/heads/main'
+    if: github.repository == 'jdharcourt/t3code' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:

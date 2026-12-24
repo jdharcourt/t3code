@@ -6,7 +6,7 @@ Waypost is a custom desktop frontend. Your existing T3 Code installation runs th
 
 ## Open Waypost
 
-1. Download `waypost-web.tar.gz` from the [latest Waypost release](https://github.com/jdharcourt/waypost/releases/latest) and extract it to a folder you control.
+1. Download `waypost-web.tar.gz` from the [latest Waypost release](https://github.com/jdharcourt/t3code/releases/latest) and extract it to a folder you control.
 2. In T3 Code, choose **View → Use Custom Frontend** and select the folder containing `index.html`. Review the trust prompt. This folder and future changes to it run with the app’s permissions.
 3. Choose a project to see its chats. **All projects** returns to the directory, where projects with running chats appear first. **All threads** opens the combined inbox.
 

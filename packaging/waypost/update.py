@@ -11,7 +11,7 @@ import tarfile
 import tempfile
 import time
 
-REPO = "jdharcourt/waypost"
+REPO = "jdharcourt/t3code"
 ASSET = "waypost-web.tar.gz"
 TAG = re.compile(r"waypost-v\d+\.\d+\.\d+-nightly\.\d{8}\.\d+-[0-9a-f]{12}")
 ROOT = Path.home() / "Library/Application Support/Waypost"
