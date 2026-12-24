@@ -2808,7 +2808,7 @@ export function AboutSettingsPanel() {
       <SettingsSection id="about" title={gt`App`}>
         <SettingsRow
           title={APP_BASE_NAME + " " + APP_VERSION}
-          description={gt`Independent frontend for T3 Code. Waypost is unaffiliated with T3 Tools, Inc.`}
+          description={gt`Unofficial fork of T3 Code. Unaffiliated with T3 Tools, Inc.`}
           control={
             <Button
               size="sm"

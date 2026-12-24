@@ -12,9 +12,9 @@ import tempfile
 import time
 
 REPO = "jdharcourt/t3code"
-ASSET = "waypost-web.tar.gz"
-TAG = re.compile(r"waypost-v\d+\.\d+\.\d+-nightly\.\d{8}\.\d+-[0-9a-f]{12}")
-ROOT = Path.home() / "Library/Application Support/Waypost"
+ASSET = "t3code-web.tar.gz"
+TAG = re.compile(r"t3code-v\d+\.\d+\.\d+-nightly\.\d{8}\.\d+-[0-9a-f]{12}")
+ROOT = Path.home() / "Library/Application Support/T3 Code Frontend"
 MIB = 1024 * 1024
 
 
@@ -59,9 +59,9 @@ def unpack(archive, expected, staging):
                 shutil.copyfileobj(source, output, MIB)
     html = (staging / "index.html").read_text()
     entries = re.findall(r'<script\b[^>]*\bsrc="/([a-zA-Z0-9._/+@=-]+)"', html)
-    if ("<title>Waypost" not in html or not entries or not any(name.startswith("assets/") for name in entries)
+    if ("<title>T3 Code" not in html or not entries or not any(name.startswith("assets/") for name in entries)
             or not all((staging / name).is_file() for name in entries)):
-        raise ValueError("Incomplete Waypost build")
+        raise ValueError("Incomplete T3 Code build")
 
 
 def install(staging, root, tag):
@@ -69,7 +69,7 @@ def install(staging, root, tag):
     current = web / "index.html"
     if web.is_symlink() or current.is_symlink():
         raise ValueError("Unexpected link at installation path")
-    if current.exists() and "<title>Waypost" not in current.read_text():
+    if current.exists() and "<title>T3 Code" not in current.read_text():
         raise ValueError("The chosen folder contains another application")
     files = [file for file in staging.rglob("*") if file.is_file()]
     for path in files:
@@ -100,7 +100,7 @@ def install(staging, root, tag):
 
 def update(root):
     if root.is_symlink():
-        raise ValueError("Unexpected link at Waypost root")
+        raise ValueError("Unexpected link at T3 Code root")
     root.mkdir(exist_ok=True, parents=True, mode=0o700)
     with tempfile.TemporaryDirectory(dir=root) as work:
         tmp = Path(work)
@@ -109,7 +109,7 @@ def update(root):
         release = json.loads(metadata.read_text())
         tag = release["tag_name"]
         if not TAG.fullmatch(tag) or release["draft"] or release["prerelease"]:
-            raise ValueError("Unexpected Waypost release")
+            raise ValueError("Unexpected T3 Code release")
         state = root / "installed.json"
         if state.exists() and (root / "web/index.html").is_file() and json.loads(state.read_text()).get("tag") == tag:
             print(f"Already running {tag}")
@@ -126,17 +126,17 @@ def update(root):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Install the latest tested Waypost frontend on this Mac.")
+    parser = argparse.ArgumentParser(description="Install the latest tested T3 Code frontend on this Mac.")
     parser.add_argument("--follow", action="store_true", help="Check every 30 minutes until you close this command.")
     args = parser.parse_args()
     if sys.platform != "darwin":
-        parser.error("Use the web archive from the Waypost release on this platform.")
+        parser.error("Use the web archive from the T3 Code release on this platform.")
     os.umask(0o077)
     while True:
         try:
             update(ROOT)
         except (OSError, KeyError, TypeError, ValueError, tarfile.TarError, subprocess.CalledProcessError) as error:
-            print(f"Waypost update failed. {error}", file=sys.stderr)
+            print(f"T3 Code update failed. {error}", file=sys.stderr)
             if not args.follow:
                 sys.exit(1)
         if not args.follow:

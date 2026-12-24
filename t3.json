@@ -3,8 +3,8 @@
   "iconPath": "apps/web/public/apple-touch-icon.png",
   "scripts": [
     {
-      "name": "Follow Waypost nightlies on Mac",
-      "command": "python3 packaging/waypost/update.py --follow",
+      "name": "Follow T3 Code nightlies on Mac",
+      "command": "python3 packaging/t3code/update.py --follow",
       "icon": "play"
     },
     {

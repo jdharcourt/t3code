@@ -7,17 +7,17 @@ import unittest
 from update import digest, install, unpack
 
 
-class WaypostRelease(unittest.TestCase):
+class T3CodeRelease(unittest.TestCase):
     def setUp(self):
         work = tempfile.TemporaryDirectory()
         self.addCleanup(work.cleanup)
         self.root = Path(work.name)
-        self.archive = self.root / "waypost-web.tar.gz"
+        self.archive = self.root / "t3code-web.tar.gz"
 
     def package(self, asset="assets/main.js", kind=tarfile.REGTYPE):
         with tarfile.open(self.archive, "w:gz") as bundle:
             for name, body in [
-                ("./index.html", b'<title>Waypost</title><script src="/assets/main.js"></script>'),
+                ("./index.html", b'<title>T3 Code</title><script src="/assets/main.js"></script>'),
                 ("./" + asset, b"example"),
             ]:
                 entry = tarfile.TarInfo(name)

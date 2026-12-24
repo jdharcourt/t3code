@@ -1,4 +1,4 @@
-name: Waypost nightly
+name: T3 Code fork nightly
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: waypost-nightly
+  group: t3code-nightly
   cancel-in-progress: false
 
 jobs:
@@ -32,7 +32,7 @@ jobs:
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+$ ]]
           gh api "repos/pingdotgg/t3code/releases/tags/$tag" --jq .published_at | grep -Eq '^[0-9]{4}-'
           current=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=1" --jq '.[0].tag_name // ""')
-          if [[ "$current" != "waypost-$tag-${GITHUB_SHA:0:12}" ]]; then
+          if [[ "$current" != "t3code-$tag-${GITHUB_SHA:0:12}" ]]; then
             echo "tag=$tag" >> "$GITHUB_OUTPUT"
           fi
 
@@ -54,12 +54,12 @@ jobs:
           persist-credentials: false
       - id: merge
         name: Merge the official source into the fork
-        run: bash .github/scripts/waypost-nightly.sh "$TAG"
+        run: bash .github/scripts/t3code-nightly.sh "$TAG"
       - uses: ./.github/actions/setup-ci-deps
         with:
           install-args: --frozen-lockfile --filter @t3tools/monorepo --filter @t3tools/web... --filter @t3tools/desktop... --filter t3... --filter @t3tools/scripts... --filter ./oxlint-plugin-t3code
       - name: Check release installation
-        run: python3 -B -m unittest discover -s packaging/waypost
+        run: python3 -B -m unittest discover -s packaging/t3code
       - name: Test navigation, chat and personalization
         working-directory: apps/web
         run: |
@@ -84,11 +84,11 @@ jobs:
         run: |
           APP_VERSION="${TAG#v}" vp build
           test -s dist/index.html
-          tar --exclude='*.map' --exclude='.vite' --exclude='.well-known' -C dist -czf "$RUNNER_TEMP/waypost-web.tar.gz" .
+          tar --exclude='*.map' --exclude='.vite' --exclude='.well-known' -C dist -czf "$RUNNER_TEMP/t3code-web.tar.gz" .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: waypost-web
-          path: ${{ runner.temp }}/waypost-web.tar.gz
+          name: t3code-web
+          path: ${{ runner.temp }}/t3code-web.tar.gz
           if-no-files-found: error
           retention-days: 1
           compression-level: 0
@@ -109,7 +109,7 @@ jobs:
           persist-credentials: false
       - id: merge
         name: Reproduce the tested merge without running build code
-        run: bash .github/scripts/waypost-nightly.sh "$TAG"
+        run: bash .github/scripts/t3code-nightly.sh "$TAG"
       - name: Verify the tested source
         env:
           BUILT_TREE: ${{ needs.build.outputs.tree }}
@@ -123,8 +123,8 @@ jobs:
           fi
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: waypost-web
-          path: ${{ runner.temp }}/waypost
+          name: t3code-web
+          path: ${{ runner.temp }}/t3code
       - name: Advance main and publish the verified frontend
         env:
           GH_TOKEN: ${{ github.token }}
@@ -135,6 +135,6 @@ jobs:
           if [[ "$head" != "$GITHUB_SHA" ]]; then
             git -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/main
           fi
-          gh release create "waypost-$TAG-${head:0:12}" "$RUNNER_TEMP/waypost/waypost-web.tar.gz" \
-            --target "$head" --latest --title "Waypost · ${TAG#v}" \
-            --notes "Unofficial Waypost frontend for T3 Code $TAG. Extract the archive and select the folder containing index.html in View → Use Custom Frontend."
+          gh release create "t3code-$TAG-${head:0:12}" "$RUNNER_TEMP/t3code/t3code-web.tar.gz" \
+            --target "$head" --latest --title "T3 Code (unofficial) · ${TAG#v}" \
+            --notes "Unofficial frontend based on T3 Code $TAG. Extract the archive and select the folder containing index.html in View → Use Custom Frontend."
