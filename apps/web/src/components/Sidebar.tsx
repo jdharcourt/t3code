@@ -3738,7 +3738,11 @@ export default function Sidebar({
 
   const viewed = newThreadContext.activeThread ?? newThreadContext.activeDraftThread;
   const { scratchEnvironmentId, startScratchThread } = useScratchProject(operableEnvironments);
-  const scratchTarget = scratchEnvironmentId(viewed?.environmentId ?? null);
+  const scratchTarget =
+    scratchEnvironmentId(viewed?.environmentId ?? null) ??
+    (primaryEnvironmentId !== null && operableEnvironments.has(primaryEnvironmentId)
+      ? primaryEnvironmentId
+      : null);
   const startWithoutProject = useStableCallback(() => {
     if (scratchTarget === null) return;
     if (isMobile) setOpenMobile(false);
@@ -3869,10 +3873,12 @@ export default function Sidebar({
               onClearSearch={clearThreadSearch}
             />
             {scratchTarget !== null && showThreadList ? (
-              <SidebarMenuButton onClick={startWithoutProject}>
-                <MessageSquareDashedIcon />
-                <span>{gt`New thread without a project`}</span>
-              </SidebarMenuButton>
+              <div className="not-pointer-fine:mt-2">
+                <SidebarMenuButton onClick={startWithoutProject}>
+                  <MessageSquareDashedIcon />
+                  <span>{gt`New thread without a project`}</span>
+                </SidebarMenuButton>
+              </div>
             ) : null}
             {scopedProjectGroups.length > 0 && !showEmptyState ? (
               <div className="mt-1 flex px-2">
