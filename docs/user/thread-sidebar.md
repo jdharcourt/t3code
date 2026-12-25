@@ -16,7 +16,9 @@ The app remembers your choices on this device. New environments appear by defaul
 
 ### Start without a project
 
-Threads don't require a project. Pick **No project** (or press `mod+alt+n` on web/desktop) to start a scratch thread in `~/.t3/scratch/<date>-<slug>-<id>`.
+On web and desktop, choose **New thread without a project** in the sidebar or press `mod+alt+n`. If you have no projects, the sidebar's **New thread** button also starts without one. On mobile, choose **No project** in the project picker.
+
+Each thread gets its own folder in `~/.t3/scratch/<date>-<slug>-<id>` when you send the first message. Open **No project** to return to these conversations.
 
 - Deleting a scratch thread leaves its folder on disk.
 - Git branch, worktree, and diff controls are hidden (and scratch threads are unavailable if your T3 data directory itself is inside a Git repo).

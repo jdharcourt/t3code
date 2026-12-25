@@ -85,6 +85,7 @@ import {
   ArrowLeftIcon,
   ChevronDownIcon,
   FolderPlusIcon,
+  MessageSquareDashedIcon,
   MessagesSquareIcon,
   PlusIcon,
   ListFilterIcon,
@@ -128,6 +129,7 @@ import { configuredHostedAppUrl } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
 import {
+  deriveLogicalProjectKeyFromSettings,
   pickableProjectGroups,
   projectDisplayNamesByKey,
   selectProjectGroupingSettings,
@@ -152,6 +154,7 @@ import {
   useThreadActions,
 } from "../hooks/useThreadActions";
 import { useHandleNewThread } from "../hooks/useHandleNewThread";
+import { useScratchProject } from "../hooks/useScratchProject";
 import { useProjectPin } from "../hooks/useProjectGroupUpdate";
 import { useSidebarProjectGroups } from "../hooks/useSidebarProjectGroups";
 import { isCommandPaletteOpen, openCommandPalette } from "../commandPaletteBus";
@@ -3734,6 +3737,20 @@ export default function Sidebar({
     : null;
 
   const viewed = newThreadContext.activeThread ?? newThreadContext.activeDraftThread;
+  const { scratchEnvironmentId, startScratchThread } = useScratchProject(operableEnvironments);
+  const scratchTarget = scratchEnvironmentId(viewed?.environmentId ?? null);
+  const startWithoutProject = useStableCallback(() => {
+    if (scratchTarget === null) return;
+    if (isMobile) setOpenMobile(false);
+    void startScratchThread(scratchTarget, (project) => {
+      if (isSearchingThreads) clearThreadSearch();
+      setProjectScopeKeys([
+        deriveLogicalProjectKeyFromSettings(project, projectGroupingSettings, {
+          groupScratchProjects: true,
+        }),
+      ]);
+    });
+  });
   const hasEnvironmentFilter = excludedEnvironmentIds.size > 0;
   const canReuseCurrentProject = shouldCreateNewThreadInCurrentProject(
     hasEnvironmentFilter,
@@ -3741,6 +3758,7 @@ export default function Sidebar({
     projectGroups.length,
   );
   const handleNewThreadClick = (event?: ReactMouseEvent) => {
+    if (projects.length === 0) return startWithoutProject();
     const scopedProjectRef = resolveScopedNewThreadProjectRef({
       shiftKey: event?.shiftKey ?? false,
       scopedProjectGroups:
@@ -3836,7 +3854,7 @@ export default function Sidebar({
                 />
               }
               onNewThread={handleNewThreadClick}
-              newThreadDisabled={projects.length === 0}
+              newThreadDisabled={projects.length === 0 && scratchTarget === null}
               newThreadShortcutLabel={newThreadShortcutLabel}
               newThreadInProjectShortcutLabel={newThreadInProjectShortcutLabel}
               showNewThreadInProjectHint={!canReuseCurrentProject}
@@ -3850,6 +3868,12 @@ export default function Sidebar({
               searchHighlight={searchHighlight}
               onClearSearch={clearThreadSearch}
             />
+            {scratchTarget !== null && showThreadList ? (
+              <SidebarMenuButton onClick={startWithoutProject}>
+                <MessageSquareDashedIcon />
+                <span>{gt`New thread without a project`}</span>
+              </SidebarMenuButton>
+            ) : null}
             {scopedProjectGroups.length > 0 && !showEmptyState ? (
               <div className="mt-1 flex px-2">
                 <SharedTooltipTrigger
@@ -4016,6 +4040,12 @@ export default function Sidebar({
                     <T>Add project</T>
                   </Button>
                 </>
+              ) : scopedProjectGroups.length === 1 && scopedProjectGroups[0]?.isScratch ? (
+                settledCount > 0 ? (
+                  <T>No active threads found.</T>
+                ) : (
+                  <T>No threads yet</T>
+                )
               ) : scopedProjectGroups.length > 0 ? (
                 <>
                   <span>

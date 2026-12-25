@@ -80,25 +80,31 @@ export function createScratchProjectActions(input: {
     return null;
   };
 
-  const startScratchThread = async (environmentId: EnvironmentId) => {
+  const startScratchThread = async (
+    environmentId: EnvironmentId,
+    onStarted?: (project: EnvironmentProject) => void,
+  ) => {
     const project = await openScratchProject(environmentId);
-    if (project) {
-      await input
-        .handleNewThread(scopeProjectRef(project.environmentId, project.id))
-        .catch((error: unknown) => reportScratchFailure(error));
-    }
+    if (!project) return;
+    const draft = await input
+      .handleNewThread(scopeProjectRef(project.environmentId, project.id))
+      .catch((error: unknown) => reportScratchFailure(error));
+    if (draft) onStarted?.(project);
   };
 
   return { scratchWorkspaceRootFor, scratchEnvironmentId, openScratchProject, startScratchThread };
 }
 
-export function useScratchProject() {
+export function useScratchProject(allowedEnvironmentIds?: ReadonlySet<EnvironmentId>) {
   const { environments } = useEnvironments();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const registry = useContext(RegistryContext);
   const handleNewThread = useNewThreadHandler();
+  const targets = allowedEnvironmentIds
+    ? environments.filter((entry) => allowedEnvironmentIds.has(entry.environmentId))
+    : environments;
   return createScratchProjectActions({
-    environments: () => environments,
+    environments: () => targets,
     primaryEnvironmentId: () => primaryEnvironmentId,
     registry,
     handleNewThread,
