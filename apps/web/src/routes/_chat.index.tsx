@@ -3,6 +3,7 @@ import { readNewThreadProjectRef } from "../lib/newThreadProject";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { deadlineAfter } from "@t3tools/client-runtime/clock";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { useAtomValue } from "@effect/atom-react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
@@ -14,7 +15,8 @@ import { HostedEmptyState } from "../components/HostedEmptyState";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "../components/ui/empty";
 import { SidebarInset } from "../components/ui/sidebar";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
-import { pickHomeProject } from "../homeDraft";
+import { homeScratchEnvironmentIdAtom, pickHomeProject } from "../homeDraft";
+import { useScratchProject } from "../hooks/useScratchProject";
 import { useDeadlinePassed } from "../hooks/useDeadline";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
 import {
@@ -51,6 +53,9 @@ function IndexDraftLanding() {
   const primary = usePrimaryEnvironment();
   const primaryHasSnapshot = useEnvironmentShellHasSnapshot(primary?.environmentId ?? null);
   const connected = useConnectedEnvironmentIds();
+  const scratchTarget = useAtomValue(homeScratchEnvironmentIdAtom);
+  const scratchEnvironmentId = scratchTarget ?? null;
+  const { openScratchProject } = useScratchProject();
   const handleNewThread = useNewThreadHandler();
   const router = useRouter();
   // Read at effect time; this page can stay mounted while the router is already navigating away.
@@ -63,45 +68,47 @@ function IndexDraftLanding() {
   const [deadline] = useState(() => deadlineAfter(PRIMARY_STARTUP_TIMEOUT_MS));
   const phase = primary?.connection.phase ?? "available";
   const starting = phase === "available" || phase === "connecting";
-  const waitingForPrimary =
-    !bootstrapped &&
-    !primaryHasSnapshot &&
-    (starting || phase === "connected") &&
-    expectsPrimaryEnvironment();
-  const timedOut = useDeadlinePassed(waitingForPrimary ? deadline : null);
+  const resolvingHome =
+    scratchTarget === undefined ||
+    (expectsPrimaryEnvironment() &&
+      (starting || (phase === "connected" && (!primaryHasSnapshot || !primary?.serverConfig))));
+  const timedOut = useDeadlinePassed(resolvingHome ? deadline : null);
 
   const homeProject = pickHomeProject({
+    scratchEnvironmentId,
     projects,
     threads,
     connectedEnvironmentIds: connected,
     primary,
   });
-  const mostRecentProject = waitingForPrimary && !timedOut ? null : homeProject;
+  const waiting = resolvingHome && !timedOut;
   const attempt = startState.retryRequest;
 
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts a draft thread in the most recent project and navigates to it while still on the index
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- open the home draft only while the router is still on the index
   useEffect(() => {
-    // Starting a draft after the user has left would replace the page they picked.
-    if (mostRecentProject === null || startedAttemptRef.current === attempt || !isStillOnIndex()) {
-      return;
-    }
-    const projectRef = scopeProjectRef(mostRecentProject.environmentId, mostRecentProject.id);
-    if (readProject(projectRef) === null) {
-      return;
-    }
+    if (waiting || startedAttemptRef.current === attempt || !isStillOnIndex()) return;
+    if (homeProject === null && scratchEnvironmentId === null) return;
     startedAttemptRef.current = attempt;
-    void handleNewThread(readNewThreadProjectRef(projectRef), { replace: true })
+    const start = async () => {
+      const project =
+        homeProject ??
+        (scratchEnvironmentId === null ? null : await openScratchProject(scratchEnvironmentId));
+      if (!project || !isStillOnIndex()) return null;
+      const projectRef = scopeProjectRef(project.environmentId, project.id);
+      if (readProject(projectRef) === null) return null;
+      return handleNewThread(readNewThreadProjectRef(projectRef), { replace: true });
+    };
+    void start()
       .then((opened) => {
-        if (opened === null) {
-          setStartState((state) => ({ ...state, retryRequest: state.retryRequest + 1 }));
-        }
+        if (opened === null && isStillOnIndex())
+          setStartState({ failed: true, retryRequest: attempt });
       })
       .catch(() => {
         setStartState((state) => ({ ...state, failed: true }));
       });
-  }, [attempt, handleNewThread, mostRecentProject]);
+  }, [attempt, handleNewThread, homeProject, openScratchProject, scratchEnvironmentId, waiting]);
 
-  if (mostRecentProject !== null) {
+  if (waiting || homeProject !== null || scratchEnvironmentId !== null) {
     return startState.failed ? (
       <DraftStartError
         onRetry={() => {

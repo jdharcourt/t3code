@@ -1,4 +1,4 @@
-import { AuthPreviewOperateScope } from "@t3tools/contracts/auth";
+import { AuthOrchestrationOperateScope, AuthPreviewOperateScope } from "@t3tools/contracts/auth";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import type { AnyRouter } from "@tanstack/react-router";
@@ -25,6 +25,7 @@ import { getClientSettings } from "../hooks/useSettings";
 import { startNewThreadFromContext } from "../lib/chatThreadActions";
 import { readNewThreadProjectRef } from "../lib/newThreadProject";
 import {
+  SCRATCH_PROJECT_SCOPE_KEY,
   pickableProjectGroups,
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
@@ -55,10 +56,16 @@ const CHAT_ROUTE_ID = "/_chat";
 export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () => void {
   const handleNewThread = createNewThreadHandler(router);
   const scratch = createScratchProjectActions({
-    environments: () =>
-      [...appAtomRegistry.get(environmentPresentations.presentationsAtom)].map(
-        ([environmentId, presentation]) => ({ ...presentation, environmentId }),
-      ),
+    environments: () => {
+      const { sidebarExcludedEnvironmentIds } = useUiStateStore.getState();
+      return [...appAtomRegistry.get(environmentPresentations.presentationsAtom)]
+        .filter(
+          ([id]) =>
+            !sidebarExcludedEnvironmentIds.includes(id) &&
+            readEnvironmentScope(id, AuthOrchestrationOperateScope),
+        )
+        .map(([environmentId, presentation]) => ({ ...presentation, environmentId }));
+    },
     primaryEnvironmentId: () => appAtomRegistry.get(primaryEnvironmentIdAtom),
     registry: appAtomRegistry,
     handleNewThread,
@@ -136,6 +143,16 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
     });
   };
 
+  const startWithoutProject = (event: KeyboardEvent) => {
+    const environmentId = scratch.scratchEnvironmentId(readRouteEnvironmentId());
+    if (environmentId === null) return false;
+    claim(event);
+    void scratch.startScratchThread(environmentId, () => {
+      useUiStateStore.getState().setSidebarProjectScopeKeys([SCRATCH_PROJECT_SCOPE_KEY]);
+    });
+    return true;
+  };
+
   const previewCommand =
     (action: PreviewAction): CommandHandler =>
     (event) => {
@@ -148,16 +165,9 @@ export function installChatRouteCommands(router: AnyRouter, m: M = mSource): () 
   return registerCommands(
     {
       "chat.newLocal": startNewLocal,
-      "chat.newWithoutProject": (event) => {
-        const { activeThread, activeDraftThread } = readThreadContext();
-        const environmentId = scratch.scratchEnvironmentId(
-          activeThread?.environmentId ?? activeDraftThread?.environmentId ?? null,
-        );
-        if (environmentId === null) return;
-        claim(event);
-        void scratch.startScratchThread(environmentId);
-      },
+      "chat.newWithoutProject": startWithoutProject,
       "chat.new": (event) => {
+        if (startWithoutProject(event)) return;
         const { sidebarExcludedEnvironmentIds, sidebarProjectScopeKeys } =
           useUiStateStore.getState();
         const excludedEnvironmentIds = new Set(sidebarExcludedEnvironmentIds);

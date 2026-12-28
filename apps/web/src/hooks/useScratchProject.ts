@@ -80,16 +80,13 @@ export function createScratchProjectActions(input: {
     return null;
   };
 
-  const startScratchThread = async (
-    environmentId: EnvironmentId,
-    onStarted?: (project: EnvironmentProject) => void,
-  ) => {
+  const startScratchThread = async (environmentId: EnvironmentId, onStarted?: () => void) => {
     const project = await openScratchProject(environmentId);
     if (!project) return;
     const draft = await input
       .handleNewThread(scopeProjectRef(project.environmentId, project.id))
       .catch((error: unknown) => reportScratchFailure(error));
-    if (draft) onStarted?.(project);
+    if (draft) onStarted?.();
   };
 
   return { scratchWorkspaceRootFor, scratchEnvironmentId, openScratchProject, startScratchThread };

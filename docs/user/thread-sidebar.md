@@ -10,13 +10,13 @@ The app remembers your choices on this device. New environments appear by defaul
 
 ## Start a thread
 
-- **Web and desktop**: **New thread** opens the project picker when you have multiple open projects (unless the sidebar is filtered to one project). `Shift`-click to start in the current project. To reuse an existing worktree, choose **New thread in this worktree** from the branch toolbar.
+- **Web and desktop**: Home and **New thread** (`mod+n`) default to **No project** when available. `Shift`-click **New thread** or press `mod+shift+n` to use the current project. Select a project in the draft to work in a different folder. To reuse an existing worktree, choose **New thread in this worktree** from the branch toolbar.
 - **Mobile**: **New thread** uses the current, filtered, or last-opened project. Disable **Settings → General → Use last project** to pick every time.
 - **Defaults**: New threads inherit your last model and mode unless the project sets its own model default.
 
 ### Start without a project
 
-On web and desktop, choose **New thread without a project** in the sidebar or press `mod+alt+n`. If you have no projects, the sidebar's **New thread** button also starts without one. On mobile, choose **No project** in the project picker.
+On web and desktop, choose **New thread without a project** in the sidebar or press `mod+alt+n`. On mobile, choose **No project** in the project picker.
 
 Each thread gets its own folder in `~/.t3/scratch/<date>-<slug>-<id>` when you send the first message. Open **No project** to return to these conversations.
 

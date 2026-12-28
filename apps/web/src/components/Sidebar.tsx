@@ -129,7 +129,7 @@ import { configuredHostedAppUrl } from "../hostedPairing";
 import { useSidebarPendingFileDropStore } from "../sidebarPendingFileDropStore";
 import { SidebarFolderDrop } from "./sidebar/SidebarFolderDrop";
 import {
-  deriveLogicalProjectKeyFromSettings,
+  SCRATCH_PROJECT_SCOPE_KEY,
   pickableProjectGroups,
   projectDisplayNamesByKey,
   selectProjectGroupingSettings,
@@ -3738,21 +3738,18 @@ export default function Sidebar({
 
   const viewed = newThreadContext.activeThread ?? newThreadContext.activeDraftThread;
   const { scratchEnvironmentId, startScratchThread } = useScratchProject(operableEnvironments);
+  const defaultScratchTarget = scratchEnvironmentId(viewed?.environmentId ?? null);
   const scratchTarget =
-    scratchEnvironmentId(viewed?.environmentId ?? null) ??
+    defaultScratchTarget ??
     (primaryEnvironmentId !== null && operableEnvironments.has(primaryEnvironmentId)
       ? primaryEnvironmentId
       : null);
   const startWithoutProject = useStableCallback(() => {
     if (scratchTarget === null) return;
     if (isMobile) setOpenMobile(false);
-    void startScratchThread(scratchTarget, (project) => {
+    void startScratchThread(scratchTarget, () => {
       if (isSearchingThreads) clearThreadSearch();
-      setProjectScopeKeys([
-        deriveLogicalProjectKeyFromSettings(project, projectGroupingSettings, {
-          groupScratchProjects: true,
-        }),
-      ]);
+      setProjectScopeKeys([SCRATCH_PROJECT_SCOPE_KEY]);
     });
   });
   const hasEnvironmentFilter = excludedEnvironmentIds.size > 0;
@@ -3762,7 +3759,9 @@ export default function Sidebar({
     projectGroups.length,
   );
   const handleNewThreadClick = (event?: ReactMouseEvent) => {
-    if (projects.length === 0) return startWithoutProject();
+    if (projects.length === 0 || (!event?.shiftKey && defaultScratchTarget !== null)) {
+      return startWithoutProject();
+    }
     const scopedProjectRef = resolveScopedNewThreadProjectRef({
       shiftKey: event?.shiftKey ?? false,
       scopedProjectGroups:
@@ -3861,7 +3860,9 @@ export default function Sidebar({
               newThreadDisabled={projects.length === 0 && scratchTarget === null}
               newThreadShortcutLabel={newThreadShortcutLabel}
               newThreadInProjectShortcutLabel={newThreadInProjectShortcutLabel}
-              showNewThreadInProjectHint={!canReuseCurrentProject}
+              showNewThreadInProjectHint={
+                projects.length > 0 && (defaultScratchTarget !== null || !canReuseCurrentProject)
+              }
               searchInputRef={threadSearchInputRef}
               searchQuery={threadSearchQuery}
               onSearchQueryChange={changeThreadSearch}

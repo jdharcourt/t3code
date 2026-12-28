@@ -31,6 +31,32 @@ vi.mock(
   },
 );
 
+it("Home and New thread default to No project while Shift-click keeps the chosen project", async () => {
+  const { innerWidth, innerHeight } = window;
+  await page.viewport(1280, 800);
+  await using _viewport = {
+    [Symbol.asyncDispose]: () => page.viewport(innerWidth, innerHeight),
+  };
+  const scratchProjectId = ProjectId.make("project-scratch");
+  using _environment = installFakeEnvironment([], {
+    extraProjects: [{ id: scratchProjectId, title: "scratch" }],
+    scratchWorkspaceRoot: "/workspace/scratch",
+  });
+  using _scratchRpc = answerRpc(WS_METHODS.projectsEnsureScratch, () =>
+    Effect.succeed({ projectId: scratchProjectId }),
+  );
+  await using _app = await openApp("/");
+  const noProject = page.getByRole("combobox", { name: "No project" });
+  const newThread = page.getByRole("button", { name: "New thread", exact: true });
+  await expect.element(noProject).toBeVisible();
+  await noProject.click();
+  await page.getByRole("option", { name: /render/ }).click();
+  await userEvent.click(newThread, { modifiers: ["Shift"] });
+  await expect.element(page.getByRole("combobox", { name: "render" })).toBeVisible();
+  await newThread.click();
+  await expect.element(noProject).toBeVisible();
+});
+
 it("starting without a project moves focus to the newly mounted No project trigger", async () => {
   const scratchProjectId = ProjectId.make("project-scratch");
   using _environment = installFakeEnvironment([], {

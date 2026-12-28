@@ -1,4 +1,7 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { availableScratchWorkspaceRoot } from "@t3tools/client-runtime/operations/projects";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import * as Atom from "effect/reactivity/Atom";
 import {
   deriveLogicalProjectKeyFromSettings,
   selectProjectGroupingSettings,
@@ -18,11 +21,26 @@ import { readNewThreadProject } from "./lib/newThreadProject";
 import { appAtomRegistry } from "./rpc/atomRegistry";
 import { readProjects, readThreadShell, readVisibleThreadShells } from "./state/entities";
 import { readEnvironment, readPrimaryEnvironmentId } from "./state/environments";
-import { environmentSummaries } from "./state/presentation";
+import { environmentPresentations, environmentSummaries } from "./state/presentation";
+import { primaryEnvironmentIdAtom } from "./state/primaryEnvironment";
+import { environmentSession, sessionHasScope } from "./state/session";
 import { resolveThreadRouteTarget } from "./threadRoutes";
 
-/** The project whose draft the home page opens. */
+export const homeScratchEnvironmentIdAtom = Atom.make((get) => {
+  const connected = get(environmentSummaries.connectedEnvironmentIdsAtom);
+  const id = get(primaryEnvironmentIdAtom) ?? (connected.length === 1 ? connected[0] : null);
+  if (!id) return null;
+  const environment = get(environmentPresentations.presentationAtom(id));
+  if (!availableScratchWorkspaceRoot(environment?.connection.phase, environment?.serverConfig)) {
+    return null;
+  }
+  const session = get(environmentSession.sessionStateAtom(id));
+  if (session._tag === "Initial") return undefined;
+  return sessionHasScope(session, AuthOrchestrationOperateScope) ? id : null;
+});
+
 export function pickHomeProject(input: {
+  scratchEnvironmentId: EnvironmentId | null;
   projects: ReadonlyArray<EnvironmentProject>;
   threads: ReadonlyArray<EnvironmentThreadShell>;
   connectedEnvironmentIds: ReadonlyArray<EnvironmentId>;
@@ -31,6 +49,13 @@ export function pickHomeProject(input: {
     readonly connection: { readonly phase: string };
   } | null;
 }): EnvironmentProject | null {
+  if (input.scratchEnvironmentId !== null) {
+    return (
+      input.projects.find(
+        (project) => project.isScratch && project.environmentId === input.scratchEnvironmentId,
+      ) ?? null
+    );
+  }
   const recentProjects = sortScopedProjectsForSidebar(
     input.projects.filter((project) => project.archivedAt == null),
     input.threads,
@@ -54,6 +79,7 @@ export function isHomeDraftOpen(router: AnyRouter): boolean {
   if (target?.kind !== "draft") return false;
   const primaryId = readPrimaryEnvironmentId();
   const homeProject = pickHomeProject({
+    scratchEnvironmentId: appAtomRegistry.get(homeScratchEnvironmentIdAtom) ?? null,
     projects: readProjects(),
     threads: readVisibleThreadShells(),
     connectedEnvironmentIds: appAtomRegistry.get(environmentSummaries.connectedEnvironmentIdsAtom),
