@@ -65,6 +65,45 @@ const view = (form: NewProviderForm, ...environments: ProvidersEnvironment[]) =>
   newProviderView(form, environments)!;
 
 describe("new provider", () => {
+  it.each(["hoplite", "codex"])(
+    "adds %s through the host's cloud bridge with a stable provider ID",
+    (agent) => {
+      const host = environment("host");
+      const option = newProviderOptions([host]).agents.find(
+        (entry) => entry.cloud?.agent === agent,
+      )!;
+      let form = chooseNewProvider(newProviderForm([host]), option, uuid);
+      expect(view(form, host).sent).toBeNull();
+      form = updateNewProvider(form, {
+        cloudPath: "/Applications/T3 Code/cloud-agent.mjs",
+        cloudTarget: "--env",
+      });
+      expect(view(form, host).sent).toBeNull();
+      form = updateNewProvider(form, { cloudTarget: "project-1" });
+      expect(view(form, host).sent).toMatchObject({
+        instanceId: `t3_${agent}_cloud`,
+        instance: {
+          driver: "acpRegistry",
+          enabled: true,
+          config: {
+            source: "local",
+            commandPath: "node",
+            commandArgs: ["/Applications/T3 Code/cloud-agent.mjs", agent, "project-1"],
+          },
+        },
+      });
+      const other = environment("host", {
+        [`t3_${agent}_cloud`]: view(form, host).sent!.instance,
+      });
+      const second = newProviderOptions([other]).agents.find(
+        (entry) => entry.cloud && entry.cloud.agent !== agent,
+      )!;
+      const next = view(chooseNewProvider(newProviderForm([other]), second, uuid), other);
+      expect(next.draft.cloudPath).toBe("/Applications/T3 Code/cloud-agent.mjs");
+      expect(next.draft.cloudTarget).toBe("");
+    },
+  );
+
   it("adds a signed-in config folder as another account, with an ID free on every environment", () => {
     const work = { driver: claude.driverKind, displayName: "Work" };
     const mac = environment("mac");

@@ -61,6 +61,7 @@ import { providerClients } from "./providerDriverMeta";
 import { ProviderEnvironmentSection } from "./ProviderEnvironmentSection";
 import { ProviderSettingsForm } from "./ProviderSettingsForm";
 import { ProviderWizardAuthenticationStep } from "./ProviderWizardAuthenticationStep";
+import { CloudAgentControls } from "../CloudAgentControls";
 import { useSecretSources } from "./SecretSourceInput";
 import { SettingsGroup } from "./SettingsGroup";
 import { SettingsRow } from "./settingsLayout";
@@ -592,6 +593,15 @@ export function AddProviderInstanceDialog({
                       value={selectedDriver}
                       disabled={isPreparingAgent}
                       onValueChange={(value) => setSelectedDriver(ProviderDriverKind.make(value))}
+                    />
+                  ) : null}
+                  {agentsAllowed ? (
+                    <CloudAgentControls
+                      environmentId={environmentId}
+                      onAdded={(id) => {
+                        onCreated?.(id, ACP_DRIVER_KIND);
+                        close();
+                      }}
                     />
                   ) : null}
                   {agentsAllowed ? (

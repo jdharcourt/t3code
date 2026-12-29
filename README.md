@@ -14,6 +14,12 @@ Your existing T3 Code installation runs the local server, manages permissions an
 
 To go back, choose **View → Restore Bundled Frontend**. See the [desktop frontend guide](./docs/user/custom-frontends.md) for recovery instructions.
 
+## Cloud agents
+
+Set up **Hoplite** or **Codex Cloud** in **Settings → Providers**. In a new chat, choose the cloud provider in the model picker. To continue existing work, open **Thread details** at the top right and choose a provider under **Continue in**. Responses and progress appear in the same chat.
+
+The [cloud setup guide](./docs/user/providers-acp.md#cloud-agents-in-this-fork) covers sign-in, the included ACP bridge, and exactly what leaves the machine. Review untracked files before handing off a repository.
+
 ## Backgrounds
 
 Open **Chat background** in the sidebar or under **Settings → Appearance**. Select a landscape, generate another variation, or turn a photograph into ASCII. Uploaded PNG, JPEG, and WebP files stay on the device. T3 Code re-encodes one local image at a time. **Remove** deletes that copy.

@@ -40,6 +40,7 @@ import { ThreadDetailsBlocks } from "./ThreadDetailsBlocks";
 import { useAtomValue } from "@effect/atom-react";
 import * as Atom from "effect/reactivity/Atom";
 import { useClientSettings } from "../../hooks/useSettings";
+import { useRightPanelStore } from "../../rightPanelStore";
 import { useProject } from "../../state/entities";
 import { serverEnvironment } from "../../state/server";
 import { filesystemEnvironment } from "../../state/filesystem";
@@ -57,6 +58,7 @@ import {
 import { Menu, MenuPopup, MenuTrigger } from "../ui/menu";
 import { Button } from "../ui/button";
 import { ProjectFavicon } from "../ProjectFavicon";
+import { CloudAgentControls } from "../CloudAgentControls";
 
 interface ThreadDetailsPanelProps extends Pick<
   ComponentProps<typeof ThreadDetailsCard>,
@@ -405,6 +407,25 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                 data-slot="card-content"
                 className="relative -mt-5 flex flex-1 flex-col rounded-xl border border-border bg-popover"
               >
+                <CloudAgentControls
+                  environmentId={props.environmentId}
+                  chat={{
+                    threadId: props.isServerThread ? props.threadId : null,
+                    projectId: props.projectId,
+                    composer: props.composerDraftTarget,
+                    transferFiles: offersGit && folderIsRepo && !awaitsNewWorktree,
+                    focus: () => {
+                      useRightPanelStore
+                        .getState()
+                        .setThreadPanelOpen(
+                          { environmentId: props.environmentId, threadId: props.threadId },
+                          "popover",
+                          false,
+                        );
+                      props.onComposerFocusRequest();
+                    },
+                  }}
+                />
                 <ThreadDetailsBlocks
                   order={order}
                   blocks={blocks}

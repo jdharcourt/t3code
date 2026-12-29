@@ -454,6 +454,57 @@ describe("ACP Registry probe", () => {
     }).pipe(Effect.provide(layerCatalog)),
   );
 
+  describe.skipIf(HostProcess.Platform.defaultValue() === "win32")(
+    "cloud account discovery",
+    () => {
+      it.live.each(["hoplite", "codex"])(
+        "requires a %s account and advertises sign-in without launching a remote job",
+        (agent) =>
+          Effect.gen(function* () {
+            const fs = yield* FileSystem.FileSystem;
+            const bin = yield* fs.makeTempDirectoryScoped({ prefix: "cloud-account-" });
+            const cli = NodePath.join(bin, agent);
+            const check = probeAcpRegistryConfiguration({
+              instanceId: ProviderInstanceId.make(`t3_${agent}_cloud`),
+              settings: decodeSettings({
+                source: "local",
+                commandPath: process.execPath,
+                commandArgs: [NodePath.join(__dirname, "../cloudAgent/main.ts"), agent],
+              }),
+              cwd: bin,
+              environment: { PATH: bin, HOME: bin },
+            });
+            yield* fs.writeFileString(
+              cli,
+              agent === "codex"
+                ? '#!/bin/sh\necho "Logged in using an API key" >&2\n'
+                : "#!/bin/sh\nexit 1\n",
+            );
+            yield* fs.chmod(cli, 0o700);
+            const error = yield* Effect.flip(check);
+            expect(error.reason).toBe("authentication_failed");
+            expect(error.authMethods?.[0]).toMatchObject({
+              type: "terminal",
+              id: `${agent}-login`,
+            });
+            yield* fs.writeFileString(
+              cli,
+              agent === "codex"
+                ? '#!/bin/sh\n[ "$*" = "login status" ] && echo "Logged in using ChatGPT" >&2\n'
+                : '#!/bin/sh\n[ "$*" = "auth status" ]\n',
+            );
+            const { probe } = yield* check;
+            expect(probe.authMethods.map((method) => method.id)).toEqual(
+              agent === "codex" ? ["codex-login", "codex-device"] : ["hoplite-login"],
+            );
+            expect(probe.ready).toBe(true);
+            expect(probe.sessionManagement.canLoad).toBe(true);
+            expect(probe.models.map((model) => model.id)).toEqual(["cloud", "cloud-worktree"]);
+          }).pipe(Effect.scoped, Effect.provide(layerCatalog)),
+      );
+    },
+  );
+
   it.live(
     "deletes its health-probe session when deletion is advertised even if deletion fails",
     () =>

@@ -9,6 +9,28 @@ T3 Code negotiates ACP v2 preview when supported and falls back to ACP v1 automa
 - **From the ACP Registry**: Open **Settings → Providers → Add provider**, search under **More agents** for an agent compatible with your server, click **Choose**, then **Add provider**. T3 Code then opens its settings, where you sign in. Registry agents are third-party code—review an agent's source and license before adding it. On mobile, choose **Add provider → ACP Registry**; the agent is downloaded onto each environment you chose when you add it.
 - **Local ACP command**: Choose **Add provider → Set up manually → Run a local command**, then enter the command, its literal arguments (one per row—no shell expansion; e.g., `dsh` with `--profile` and `acp`), and a display name. On mobile, choose **Add provider → Enter manually** and set **Agent source** to **Local command**.
 
+## Cloud agents in this fork
+
+The machine running the T3 server needs Node.js, the provider’s CLI, and the `cloud-agent.mjs` file from this fork’s frontend archive. Use a copy you trust. When you connect from another device, set these up on the server.
+
+1. Install the [Hoplite CLI](https://hoplite.sh/docs/cli/acp) or a [Codex CLI](https://learn.chatgpt.com/docs/changelog?site_locale=en) that lists `--cloud` and `--env` in `codex exec --help`.
+2. Open **Settings → Providers** and choose the cloud provider. On mobile, use **Add provider**. Select **Choose folder** on the local desktop and pick the extracted frontend folder, or enter the absolute path to `cloud-agent.mjs` beside `index.html`. The macOS updater puts it in `~/Library/Application Support/T3 Code Frontend/web/`. From a source build, use `apps/web/dist/cloud-agent.mjs`.
+3. Enter a Hoplite project ID or a saved Codex Cloud environment ID for the repository. Leave the field blank to let the CLI try to match the current project. Check the target before switching repositories. If the cloud agent cannot find the checkout, choose the saved environment explicitly.
+4. Save the provider. T3 checks the CLI account on the host. If needed, choose **Sign in** and approve [ChatGPT OAuth](https://developers.openai.com/codex/auth/) or your Hoplite workspace in the browser. For Codex on a remote host, choose **ChatGPT (device code)**. An OpenAI API key alone cannot start a Codex Cloud task.
+5. Select the provider in the model picker, or use **Start in** in the top-right thread details panel. A new chat starts when you send its first message. The **with local changes** choice includes the worktree on the first turn.
+
+The bridge uses the CLI's own sign-in. Account changes also affect other sessions using that CLI profile. You can switch accounts in the provider's account menu. If the host cannot open a sign-in terminal, run `codex login` or `hoplite login` on the host, then refresh providers. Disable the provider in T3 to stop using it there without signing out other sessions.
+
+For an existing conversation, let the current turn finish or stop it, then choose **Continue in → Hoplite** or **Continue in → Codex Cloud** in thread details. On mobile, use the thread menu. This starts a cloud turn immediately and may incur provider charges. T3 keeps the conversation in place. The bridge uses Hoplite’s native ACP connection and translates Codex CLI’s cloud events into ACP updates. Follow-ups resume the remote session. To return to local work, select a local provider in the model picker. Check the provider for outstanding remote work after a disconnect or cancellation.
+
+### What gets transferred
+
+- T3 sends its handoff history and the current request. It includes supported images from the loaded conversation since the last context reset. The bridge can recover omitted messages from the same thread, within the handoff range. It stops if required history cannot be recovered or the request is too large. Private reasoning, live terminals, and the original provider’s tool state stay behind. Put any other files the agent needs inside the worktree. A path outside the worktree won’t give a cloud agent access to the file.
+- For a Git project, the bridge snapshots the active worktree, including local commits, staged and unstaged edits, deletions, and untracked files. Ignored untracked files stay local. Review the files and chat for credentials first. Automatic checks catch some common credential formats. Resolve conflicts first and transfer nested repositories separately.
+- Hoplite receives a binary-capable Git patch as an attachment, compressed when needed. Codex Cloud receives small patches in the request. The agent gets the base and expected tree ID and instructions to stop if it cannot reproduce the snapshot. Without a known remote base, the patch covers the full worktree. The local index and checkout stay in place.
+- Larger snapshots require your approval to push a new `feat/t3-cloud-…` branch to the matching GitHub origin. Check who can read the repository, especially if it is public. The branch contains the file snapshot only. The cloud agent needs read access. Delete the branch on GitHub once the agent no longer needs it. For patches over 32 MiB, push the work you want to share yourself and point the agent at that branch.
+- The cloud workspace is independent. Bring completed work back through Git or a pull request. Selecting a local provider does not overwrite your checkout.
+
 ## Installation and updates
 
 Registry agents run on your T3 Code server (including when accessed remotely) and install under `<t3-home>/tools/<agent-id>/<version>/` with SHA-256 verification when provided. T3 Code checks for Registry updates in the background and installs them on the next provider refresh. Set **Executable override** to use your own local binary instead.
