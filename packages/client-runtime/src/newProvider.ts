@@ -62,7 +62,7 @@ import {
   CLOUD_AGENTS,
   cloudAccountConnected,
   cloudAgentCommand,
-  cloudBridgePath,
+  cloudBridgePaths,
 } from "./cloudAgents.ts";
 import { deriveProviderSettingsFields } from "./providerSettingsForm.ts";
 import { getProviderSummary } from "./providerStatus.ts";
@@ -1057,7 +1057,11 @@ export function newProviderView(
   // Only the provider's first account goes by the provider's own name.
   const needsName = !chatGpt && taken.has(defaultInstanceIdForDriver(driver));
   const cloudPath =
-    shown.draft.cloudPath ?? cloudBridgePath(ready.length === 1 ? ready[0]?.config : undefined);
+    shown.draft.cloudPath ??
+    (option.cloud && ready.length === 1
+      ? cloudBridgePaths(ready[0]?.config).find((path) => !path.startsWith("~/"))
+      : undefined) ??
+    "";
   const cloudTarget = shown.draft.cloudTarget ?? "";
   const cloudCommand = option.cloud && cloudAgentCommand(option.cloud, cloudPath, cloudTarget);
   const draft: NewProviderDraft = {

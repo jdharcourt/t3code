@@ -59,17 +59,20 @@ function bridgeArgs(config: Pick<ServerConfig, "settings">, agent: (typeof CLOUD
     : null;
 }
 
-export function cloudBridgePath(
+export function cloudBridgePaths(
   config: Pick<ServerConfig, "environment" | "homeDirectory" | "settings"> | undefined,
 ) {
-  if (!config) return "";
+  if (!config) return [];
   for (const agent of CLOUD_AGENTS) {
     const path = bridgeArgs(config, agent)?.[0];
-    if (path) return path;
+    if (path) return [path];
   }
-  return config.homeDirectory && config.environment.platform.os === "darwin"
-    ? `${config.homeDirectory}/Library/Application Support/T3 Code Frontend/web/cloud-agent.mjs`
-    : "";
+  return config.environment?.platform?.os === "darwin"
+    ? ["T3 Code Frontend", "Waypost"].map(
+        (folder) =>
+          `${config.homeDirectory ?? "~"}/Library/Application Support/${folder}/web/cloud-agent.mjs`,
+      )
+    : [];
 }
 
 export function cloudAgents(
@@ -91,7 +94,7 @@ export function cloudAgents(
       return {
         ...agent,
         current: thread?.providerInstanceId === agent.instanceId && !thread.runtime?.lastError,
-        path: args?.[0] ?? cloudBridgePath(config),
+        paths: args?.[0] ? [args[0]] : cloudBridgePaths(config),
         target: args?.[2] ?? "",
         instance,
         needsSignIn:

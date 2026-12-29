@@ -9,7 +9,11 @@ import {
 import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/models";
 import { threadHandoffClosesComposer } from "@t3tools/client-runtime/state/peerLinks";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { AuthOrchestrationOperateScope, AuthProvidersManageScope } from "@t3tools/contracts/auth";
+import {
+  AuthFilesystemReadScope,
+  AuthOrchestrationOperateScope,
+  AuthProvidersManageScope,
+} from "@t3tools/contracts/auth";
 import type { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { T, useGT, useMessages } from "gt-react";
 import { CloudIcon } from "lucide-react";
@@ -20,7 +24,9 @@ import { usePersistEnvironmentProviderInstanceMutation } from "~/hooks/useSettin
 import { newMessageId } from "~/lib/utils";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { useQuietThreadShell } from "~/state/entities";
+import { filesystemEnvironment } from "~/state/filesystem";
 import { localEnvironmentIdAtom } from "~/state/primaryEnvironment";
+import { useEnvironmentQuery } from "~/state/query";
 import { serverEnvironment } from "~/state/server";
 import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
 import { environmentThreadDetails, threadEnvironment } from "~/state/threads";
@@ -51,7 +57,30 @@ function CloudAgentSetup({
 }) {
   const gt = useGT();
   const local = useAtomValue(localEnvironmentIdAtom) === environmentId;
-  const [path, setPath] = useState(agent.path);
+  const [editedPath, setPath] = useState<string>();
+  const canRead = useEnvironmentScope(environmentId, AuthFilesystemReadScope);
+  const metadata = useEnvironmentQuery(
+    canRead && agent.paths.length > 1 && editedPath === undefined
+      ? filesystemEnvironment.getMetadata({ environmentId, input: { paths: agent.paths } })
+      : null,
+  );
+  const found =
+    agent.paths.length === 1
+      ? agent.paths[0]
+      : agent.paths.find((_, index) => metadata.data?.entries[index]?.kind === "file");
+  const folder = useEnvironmentQuery(
+    canRead && found?.startsWith("~/")
+      ? filesystemEnvironment.browse({ environmentId, input: { partialPath: found } })
+      : null,
+  );
+  const path =
+    editedPath ??
+    (found?.startsWith("~/")
+      ? folder.data
+        ? `${folder.data.parentPath}/cloud-agent.mjs`
+        : ""
+      : found) ??
+    "";
   const [target, setTarget] = useState(agent.target);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
