@@ -109,6 +109,7 @@ it.live("reuses a published branch and transfers only changes made since the pus
     const tree = yield* git(["rev-parse", "HEAD^{tree}"]);
     expect(yield* transferWorkspace(cwd, 0, deny)).toMatchObject({
       base: head,
+      publishedBranch: "feat/cloud-test",
       tree,
       patch: "",
       files: 0,
@@ -116,6 +117,7 @@ it.live("reuses a published branch and transfers only changes made since the pus
     yield* fs.writeFileString(path.join(cwd, "untracked"), "new work");
     const snapshot = yield* transferWorkspace(cwd, 1024, deny);
     expect(snapshot.base).toBe(head);
+    expect(snapshot.publishedBranch).toBe("feat/cloud-test");
     expect(snapshot.patch).toContain("new work");
     expect(snapshot.patch).not.toContain("already remote");
   }).pipe(Effect.scoped, Effect.provide(services)),

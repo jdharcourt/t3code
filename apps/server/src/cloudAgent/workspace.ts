@@ -9,7 +9,7 @@ import { ProcessRunner } from "../processRunner.ts";
 const privatePath =
   /(?:^|\/)(?:\.env(?:\..*)?|\.npmrc|\.netrc|\.pypirc|\.git-credentials|\.ssh|\.aws|\.gnupg|id_(?:rsa|ed25519|ecdsa)(?:\.pub)?|credentials\.json|[^/]*\.(?:key|pem|p12|pfx))(?:\/|$)/i;
 export const privateData =
-  /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----|(?:gh[pousr]_|github_pat_|sk-(?:proj-)?)[\w-]{25,}|\bAKIA[A-Z0-9]{16}\b|\bAuthorization:\s*Bearer\s+[A-Za-z0-9._~-]{20,}/i;
+  /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----|(?:gh[pousr]_|github_pat_|(?<![a-z0-9])sk-(?:proj-)?)[\w-]{25,}|\bAKIA[A-Z0-9]{16}\b|\bAuthorization:\s*Bearer\s+[A-Za-z0-9._~-]{20,}/i;
 export const githubRemote =
   /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}?)(?:\.git)?$/i;
 
@@ -94,7 +94,7 @@ export const transferWorkspace = Effect.fn("CloudAgent.transferWorkspace")(funct
   ))
     .trim()
     .split("\n");
-  const tracked = origins.find((ref) => ref.endsWith(` ${published}`));
+  const tracked = published && origins.find((ref) => ref.endsWith(` ${published}`));
   const origin = (tracked ?? origins.find((ref) => ref.endsWith(" main")) ?? origins[0])?.split(
     " ",
   )[0];
@@ -104,9 +104,10 @@ export const transferWorkspace = Effect.fn("CloudAgent.transferWorkspace")(funct
         ? head
         : (yield* git("merge-base", head, origin)).trim()
       : null;
+  const publishedBranch = tracked && base === origin ? published : undefined;
   if (base && head === base && status.every((line) => !line || line.startsWith("# "))) {
     const tree = (yield* git("rev-parse", `${base}^{tree}`)).trim();
-    return { base, tree, patch: "", files: 0, branch: null, compressed: null };
+    return { base, tree, patch: "", files: 0, branch: null, publishedBranch, compressed: null };
   }
   const objects = (yield* git(
     "rev-parse",
@@ -170,12 +171,12 @@ export const transferWorkspace = Effect.fn("CloudAgent.transferWorkspace")(funct
   });
   const { patch, files } = yield* inspect(base ?? (yield* git("mktree")).trim());
   if (Buffer.byteLength(patch) <= directBytes) {
-    return { base, tree, patch, files, branch: null, compressed: null };
+    return { base, tree, patch, files, branch: null, publishedBranch, compressed: null };
   }
   if (allowCompression && directBytes > 0) {
     const compressed = yield* compressTransfer(patch);
     if (compressed.byteLength <= directBytes)
-      return { base, tree, patch: "", files, branch: null, compressed };
+      return { base, tree, patch: "", files, branch: null, publishedBranch, compressed };
   }
 
   const source = (yield* git("remote", "get-url", "--all", "origin")).trim();
@@ -233,5 +234,13 @@ export const transferWorkspace = Effect.fn("CloudAgent.transferWorkspace")(funct
       `Check ${repo} branch ${branch}. GitHub did not confirm the requested snapshot.`,
     );
   }
-  return { base: commit, tree, patch: "", files, branch, compressed: null };
+  return {
+    base: commit,
+    tree,
+    patch: "",
+    files,
+    branch,
+    publishedBranch: branch,
+    compressed: null,
+  };
 }, Effect.scoped);

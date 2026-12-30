@@ -20,6 +20,12 @@ const decodePresign = Schema.decodeUnknownEffect(
     }),
   }),
 );
+const decodeChunk = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    ticket: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(8192)),
+    next_byte_offset: Schema.Int,
+  }),
+);
 const decodeAttachment = Schema.decodeUnknownEffect(
   Schema.Struct({
     message_attachment: Schema.Struct({
@@ -44,18 +50,30 @@ export const uploadHopliteAttachments = Effect.fn("Hoplite.attachments")(
       const attachments = yield* Effect.forEach(
         files,
         Effect.fnUntraced(function* (file) {
-          const result = yield* mcp
-            .invoke("hoplite_upload_attachment", {
+          let offset = 0;
+          let ticket: string | undefined;
+          while (true) {
+            const chunk = file.bytes.subarray(offset, offset + 8 * 1024 * 1024);
+            const result = yield* mcp.invoke("hoplite_upload_attachment", {
               target_type: "thread",
               target_id: threadId,
               filename: file.filename,
               content_type: file.contentType,
               total_bytes: file.bytes.length,
-              byte_offset: 0,
-              data: file.bytes.toString("base64"),
-            })
-            .pipe(Effect.flatMap(decodeAttachment));
-          return result.message_attachment;
+              byte_offset: offset,
+              data: chunk.toString("base64"),
+              ...(ticket ? { ticket } : {}),
+            });
+            offset += chunk.length;
+            if (offset === file.bytes.length)
+              return (yield* decodeAttachment(result)).message_attachment;
+            const next = yield* decodeChunk(result);
+            if (next.next_byte_offset !== offset)
+              return yield* AcpRequestError.internalError(
+                "Hoplite did not confirm the uploaded bytes. No prompt was sent.",
+              );
+            ticket = next.ticket;
+          }
         }),
         { concurrency: 2 },
       );

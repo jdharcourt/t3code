@@ -82,11 +82,24 @@ export const followHopliteRun = Effect.fn("Hoplite.followRun")(function* (
     kind: "other",
     status: "pending",
   });
+  let missing = 0;
   while (!active) {
-    const page = yield* messages();
-    active =
-      page.messages.find((entry) => entry.threadId === threadId && entry.id === messageId)?.runId ??
-      undefined;
+    let page = yield* messages();
+    const matches = (entry: typeof message.Type) =>
+      entry.threadId === threadId && entry.id === messageId;
+    let sent = page.messages.find(matches);
+    const visited = new Set<string>();
+    while (!sent && page.nextCursor && !visited.has(page.nextCursor) && visited.size < 100) {
+      visited.add(page.nextCursor);
+      page = yield* messages(page.nextCursor);
+      sent = page.messages.find(matches);
+    }
+    if (!sent && ++missing >= 3)
+      return yield* AcpRequestError.internalError(
+        "Hoplite did not return the queued message. Check the thread before retrying.",
+      );
+    if (sent) missing = 0;
+    active = sent?.runId ?? undefined;
     if (active) onAssigned(active);
     else yield* Effect.sleep("1 second");
   }
@@ -102,7 +115,7 @@ export const followHopliteRun = Effect.fn("Hoplite.followRun")(function* (
       return;
     if (entry.kind && entry.kind !== "chat" && entry.kind !== "status") return;
     const previous = seen.get(entry.id) ?? "";
-    if (previous === entry.content) return;
+    if (previous.startsWith(entry.content)) return;
     const text = entry.content.startsWith(previous)
       ? entry.content.slice(previous.length)
       : entry.content;
@@ -116,11 +129,14 @@ export const followHopliteRun = Effect.fn("Hoplite.followRun")(function* (
   const tools = new Map<string, string>();
   let cursor: string | undefined;
   const activity = Effect.fn("Hoplite.activity")(function* () {
+    let next = cursor;
+    let pending = false;
+    const visited = new Set<string>();
     while (true) {
       const page = yield* read(`/runs/${run}/activity`, {
         pagination: "cursor",
         limit: 75,
-        ...(cursor ? { cursor } : {}),
+        ...(next ? { cursor: next } : {}),
       }).pipe(Effect.flatMap(decodeActivity));
       for (const item of page.items) {
         if (item.threadId !== threadId || (item.runId && item.runId !== run)) continue;
@@ -131,6 +147,7 @@ export const followHopliteRun = Effect.fn("Hoplite.followRun")(function* (
           failed ||
           !!item.completedAt ||
           /^(complete|completed|success|succeeded|done)$/.test(item.status);
+        if (!done && item.kind === "tool") pending = true;
         const fingerprint = [item.status, item.completedAt, item.description, text].join("\n");
         if (tools.get(id) === fingerprint) continue;
         const started = tools.has(id);
@@ -156,9 +173,16 @@ export const followHopliteRun = Effect.fn("Hoplite.followRun")(function* (
         });
       }
       if (!page.hasMore) return;
-      if (!page.nextCursor || cursor === page.nextCursor)
+      if (
+        !page.nextCursor ||
+        next === page.nextCursor ||
+        visited.has(page.nextCursor) ||
+        visited.size >= 1000
+      )
         return yield* AcpRequestError.internalError("Hoplite returned an invalid activity cursor.");
-      cursor = page.nextCursor;
+      visited.add(page.nextCursor);
+      next = page.nextCursor;
+      if (!pending) cursor = next;
     }
   });
   let priorStatus = "queued";

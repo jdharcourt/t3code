@@ -68,6 +68,23 @@ function bridgeArgs(config: Pick<ServerConfig, "settings">, agent: (typeof CLOUD
     : null;
 }
 
+export function legacyCloudInstances(
+  config: ServerConfig | null,
+  providers: ReadonlyArray<ServerProvider>,
+) {
+  if (!config?.settings?.providerInstances) return [];
+  return CLOUD_AGENTS.filter((agent) => {
+    const provider = providers.find((entry) => entry.instanceId === agent.instanceId);
+    return (
+      provider?.enabled &&
+      provider.driver === driver &&
+      provider.models.some((model) => !model.isCustom && model.slug === "cloud-worktree") &&
+      config.settings.providerInstances[agent.instanceId]?.enabled !== false &&
+      bridgeArgs(config, agent)
+    );
+  }).map((agent) => agent.instanceId);
+}
+
 export function cloudBridgePaths(
   config: Pick<ServerConfig, "environment" | "homeDirectory" | "settings"> | undefined,
 ) {

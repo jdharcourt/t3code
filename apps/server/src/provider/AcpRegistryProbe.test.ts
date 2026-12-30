@@ -469,6 +469,12 @@ describe("ACP Registry probe", () => {
               transport,
               `
 globalThis.fetch = async (url, init) => {
+  if (String(url) === "https://api.hoplite.sh/api/auth/oauth2/token") {
+    const form = new URLSearchParams(await new Response(init.body).text());
+    if (init.redirect !== "error" || form.get("resource") !== "https://api.hoplite.sh/mcp" ||
+        form.get("grant_type") !== "refresh_token" || form.get("refresh_token") !== "first") throw Error();
+    return Response.json({access_token:"test-account", refresh_token:"rotated", expires_in:3600});
+  }
   if (url !== "https://api.hoplite.sh/mcp" || init.headers.authorization !== "Bearer test-account") throw Error();
   const {method, id, params} = JSON.parse(init.body);
   if (method === "notifications/initialized") return new Response(null,{status:202});
@@ -518,11 +524,16 @@ fi
               yield* fs.makeDirectory(NodePath.join(bin, "hoplite"));
               yield* fs.writeFileString(
                 NodePath.join(bin, "hoplite", "mcp-oauth.json"),
-                '{"version":1,"baseUrl":"https://api.hoplite.sh","resource":"https://api.hoplite.sh/mcp","clientId":"test","scope":"local","tokenType":"Bearer","accessToken":"test-account","expiresAt":"2099-01-01T00:00:00Z"}',
+                '{"version":1,"baseUrl":"https://api.hoplite.sh","resource":"https://api.hoplite.sh/mcp","clientId":"test","scope":"local","tokenType":"Bearer","accessToken":"expired","refreshToken":"first","expiresAt":"2000-01-01T00:00:00Z"}',
                 { mode: 0o600 },
               );
             }
             const { probe } = yield* check;
+            if (agent === "hoplite") {
+              const profile = NodePath.join(bin, "hoplite", "mcp-oauth.json");
+              expect(yield* fs.readFileString(profile)).toContain('"refreshToken":"rotated"');
+              expect((yield* fs.stat(profile)).mode & 0o077).toBe(0);
+            }
             expect(probe.authMethods.map((method) => method.id)).toEqual(
               agent === "codex" ? ["codex-login", "codex-device"] : ["hoplite-login"],
             );

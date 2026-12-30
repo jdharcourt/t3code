@@ -22,6 +22,7 @@ export const cloudPrompt = Effect.fn("CloudAgent.prompt")(function* (
   const hoplite = turn.agent === "hoplite";
   const limit = 480_000;
   const attachments: HopliteAttachment[] = [];
+  let publishedBranch: string | undefined;
   if (transfer) {
     yield* turn.update({
       sessionUpdate: "tool_call",
@@ -111,6 +112,7 @@ export const cloudPrompt = Effect.fn("CloudAgent.prompt")(function* (
       (title) => turn.approve(title, "Push snapshot"),
       hoplite,
     );
+    publishedBranch = snapshot.publishedBranch;
     parts.push(
       snapshot.base
         ? `Before continuing in the cloud repository, verify the workspace. Fetch ${snapshot.branch ?? snapshot.base} from origin if necessary. Start from exactly ${snapshot.base} in a clean checkout. Preserve unrelated work. If the commit is unavailable, stop and report it.`
@@ -150,5 +152,5 @@ export const cloudPrompt = Effect.fn("CloudAgent.prompt")(function* (
   }
   parts.push(message);
   const content = parts.join("\n\n");
-  return hoplite ? { text: content, attachments } : { text: content, images };
+  return hoplite ? { text: content, attachments, publishedBranch } : { text: content, images };
 });

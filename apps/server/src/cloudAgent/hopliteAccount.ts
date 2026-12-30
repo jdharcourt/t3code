@@ -67,7 +67,10 @@ export const hopliteAuthorization = Effect.fn("Hoplite.authorization")(
       return yield* fs.readFileString(filePath).pipe(Effect.flatMap(decodeProfile));
     });
     const stored = yield* read();
-    if (DateTime.toEpochMillis(stored.expiresAt) > (yield* Clock.currentTimeMillis) + 60_000)
+    if (
+      DateTime.toEpochMillis(stored.expiresAt) >
+      (yield* Clock.currentTimeMillis) + (stored.refreshToken ? 360_000 : 60_000)
+    )
       return `Bearer ${stored.accessToken}`;
     const busy = () =>
       AcpRequestError.internalError("Hoplite sign-in is being updated. Retry shortly.");
@@ -88,6 +91,7 @@ export const hopliteAuthorization = Effect.fn("Hoplite.authorization")(
     const refreshToken = current.refreshToken;
     return yield* Effect.gen(function* () {
       const client = yield* HttpClient.HttpClient;
+      const transport = yield* FetchHttpClient.Fetch;
       const request = HttpClientRequest.bodyUrlParams(
         HttpClientRequest.post("https://api.hoplite.sh/api/auth/oauth2/token"),
         {
@@ -98,7 +102,9 @@ export const hopliteAuthorization = Effect.fn("Hoplite.authorization")(
         },
       );
       const refreshed = yield* client.execute(request).pipe(
-        Effect.provideService(FetchHttpClient.RequestInit, { redirect: "error" }),
+        Effect.provideService(FetchHttpClient.Fetch, (url, init) =>
+          transport(url, { ...init, redirect: "error", signal: AbortSignal.timeout(10_000) }),
+        ),
         Effect.provideService(HttpClient.TracerPropagationEnabled, false),
         Effect.provideService(HttpClient.TracerDisabledWhen, () => true),
         Effect.flatMap(
@@ -112,8 +118,6 @@ export const hopliteAuthorization = Effect.fn("Hoplite.authorization")(
             return yield* refreshedGrant(yield* response.json);
           }),
         ),
-        Effect.interruptible,
-        Effect.timeout("10 seconds"),
       );
       yield* writeFileStringAtomically({
         filePath,

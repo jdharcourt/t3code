@@ -49,11 +49,11 @@ const decodeStart = Schema.decodeUnknownEffect(
   }),
 );
 
-export const resolveHopliteProject = Effect.fn("Hoplite.resolveProject")(function* (
+const resolveHopliteProject = Effect.fn("Hoplite.resolveProject")(function* (
   mcp: HopliteMcp,
   turn: CloudTurn,
 ) {
-  if (turn.target) return turn.target;
+  if (turn.target) return { projectId: turn.target, repo: undefined };
   const runner = yield* ProcessRunner;
   const origin = yield* runner.run({
     command: "git",
@@ -92,7 +92,7 @@ export const resolveHopliteProject = Effect.fn("Hoplite.resolveProject")(functio
       cursors.add(cursor);
     }
   } while (cursor);
-  if (projects.size === 1) return Array.from(projects)[0]!;
+  if (projects.size === 1) return { projectId: Array.from(projects)[0]!, repo };
   if (projects.size || !repo || /\/\.{1,2}$/.test(repo))
     return yield* AcpRequestError.invalidParams(
       "Select a Hoplite project ID in provider settings for this worktree.",
@@ -131,19 +131,23 @@ export const resolveHopliteProject = Effect.fn("Hoplite.resolveProject")(functio
     return yield* AcpRequestError.internalError(
       "Could not verify the new Hoplite project. No prompt was sent.",
     );
-  return project.id;
+  return { projectId: project.id, repo };
 });
 
 export const runHoplite = Effect.fn("CloudAgent.runHoplite")(
   function* (
     mcp: HopliteMcp,
     turn: CloudTurn,
-    prompt: { text: string; attachments: ReadonlyArray<HopliteAttachment> },
+    prompt: {
+      text: string;
+      attachments: ReadonlyArray<HopliteAttachment>;
+      publishedBranch: string | undefined;
+    },
   ) {
     const random = yield* SecureRandom.SecureRandom;
     const operation = yield* random.uuidV4();
     const existing = turn.remoteId;
-    const projectId = existing ? undefined : yield* resolveHopliteProject(mcp, turn);
+    const project = existing ? undefined : yield* resolveHopliteProject(mcp, turn);
     const files = yield* uploadHopliteAttachments(mcp, prompt.attachments, operation, existing);
     const reasoning = turn.effort ? { mode: turn.effort } : undefined;
     let threadId: string | undefined;
@@ -164,7 +168,10 @@ export const runHoplite = Effect.fn("CloudAgent.runHoplite")(
                   ...(reasoning ? { metadata: { reasoning } } : {}),
                 }
               : {
-                  projectId,
+                  projectId: project?.projectId,
+                  ...(project?.repo && prompt.publishedBranch
+                    ? { repos: [{ repoFullName: project.repo, branch: prompt.publishedBranch }] }
+                    : {}),
                   prompt: prompt.text,
                   clientOperationId: operation,
                   autoMerge: false,
