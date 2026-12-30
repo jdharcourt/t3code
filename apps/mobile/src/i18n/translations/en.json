@@ -5843,6 +5843,8 @@
   "8787cd7cbc42d9c9": "Select a diff",
   "96e7eff0afd7ffac": "Refresh current diff",
   "c1700d02d01e7577": "Search ACP Registry",
+  "4e2f1bf067cb7c53": "Save to check your Hoplite MCP sign-in on the T3 host. Leave the project blank to detect it from Git.",
+  "dea5303ec8034474": "Cloud bridge on the T3 host",
   "2ba0f280f63fb82d": ["Search ", ["provider"], " models"],
   "37f9b68c26ad0411": [["provider"], " API key reference"],
   "3f8f50ccfe32de0f": "Saved key · enter a new one to replace",

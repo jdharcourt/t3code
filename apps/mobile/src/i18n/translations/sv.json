@@ -6095,6 +6095,8 @@
   "8787cd7cbc42d9c9": "Välj en diff",
   "96e7eff0afd7ffac": "Uppdatera aktuell diff",
   "c1700d02d01e7577": "Sök i ACP Registry",
+  "4e2f1bf067cb7c53": "Spara för att kontrollera din inloggning i Hoplite MCP på T3-värden. Lämna projektet tomt för att identifiera det via Git.",
+  "dea5303ec8034474": "Molnbrygga på T3-värden",
   "2ba0f280f63fb82d": ["Sök ", ["provider"], "-modeller"],
   "37f9b68c26ad0411": ["Referens till ", ["provider"], "-API-nyckel"],
   "3f8f50ccfe32de0f": "Sparad nyckel · ange en ny för att ersätta den",

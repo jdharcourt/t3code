@@ -13,6 +13,9 @@ import type { ServerConfig, ServerProvider } from "@t3tools/contracts/server";
 import * as Schema from "effect/Schema";
 import { msg } from "gt-i18n";
 
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { isReasoningSelect } from "./modelTraits.ts";
+import { REASONING_EFFORT_OPTION_IDS } from "./state/threadExecution.ts";
 import type { StartThreadTurnInput } from "./operations/commands.ts";
 import { managedProviderEnableDenial } from "./providerInstanceSettings.ts";
 import {
@@ -35,7 +38,13 @@ export function cloudAccountConnected(provider: Partial<ServerProvider>) {
     provider.enabled === true &&
     provider.auth?.status !== "unauthenticated" &&
     provider.status === "ready" &&
-    provider.models?.some((model) => model.slug === "cloud" && !model.isCustom) === true
+    provider.models?.some(
+      (model) =>
+        !model.isCustom &&
+        model.slug !== "cloud" &&
+        model.slug !== "cloud-worktree" &&
+        model.slug !== "default",
+    ) === true
   );
 }
 
@@ -97,6 +106,7 @@ export function cloudAgents(
         paths: args?.[0] ? [args[0]] : cloudBridgePaths(config),
         target: args?.[2] ?? "",
         instance,
+        models: provider?.models.filter((model) => !model.isCustom) ?? [],
         needsSignIn:
           !!args &&
           provider?.enabled === true &&
@@ -193,6 +203,24 @@ export function cloudHandoffActions(
     }));
 }
 
+export function cloudModelSelection(agent: CloudAgent, selected?: ModelSelection): ModelSelection {
+  const model =
+    agent.models.find(({ slug }) => slug === selected?.model) ??
+    agent.models.find((item) => item.isDefault) ??
+    agent.models[0];
+  const reasoning = model?.capabilities?.optionDescriptors?.find(isReasoningSelect);
+  const effort = selected?.options?.find(
+    ({ id }) => id === reasoning?.id || REASONING_EFFORT_OPTION_IDS.includes(id),
+  )?.value;
+  return {
+    instanceId: agent.instanceId,
+    model: model?.slug ?? "auto",
+    ...(reasoning && typeof effort === "string" && reasoning.options.some(({ id }) => id === effort)
+      ? { options: [{ id: reasoning.id, value: effort }] }
+      : {}),
+  };
+}
+
 export function cloudHandoffInput(
   thread: EnvironmentThreadShell,
   agent: CloudAgent,
@@ -201,6 +229,7 @@ export function cloudHandoffInput(
   transferFiles: boolean,
   creationSource: "web" | "mobile",
   history: Pick<ThreadStructure, "runs" | "visibleTurnItems"> | undefined,
+  selection = cloudModelSelection(agent, thread.modelSelection),
 ): StartThreadTurnInput {
   const images = new Map<string, ChatAttachment>();
   if (history) {
@@ -235,10 +264,12 @@ export function cloudHandoffInput(
     threadId: thread.id,
     creationSource,
     message: { messageId, role: "user", text, attachments: Array.from(images.values()) },
-    modelSelection: {
-      instanceId: agent.instanceId,
-      model: transferFiles ? "cloud-worktree" : "cloud",
-    },
+    modelSelection: transferFiles
+      ? {
+          ...selection,
+          options: [...(selection.options ?? []), { id: "includeLocalChanges", value: true }],
+        }
+      : selection,
     runtimeMode: thread.runtimeMode,
     interactionMode: thread.interactionMode,
     dispatchMode: "start",

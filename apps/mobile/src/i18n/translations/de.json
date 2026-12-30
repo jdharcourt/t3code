@@ -6477,6 +6477,8 @@
   "8787cd7cbc42d9c9": "Diff auswählen",
   "96e7eff0afd7ffac": "Aktuellen Diff aktualisieren",
   "c1700d02d01e7577": "ACP Registry durchsuchen",
+  "4e2f1bf067cb7c53": "Speichere, um deine Anmeldung bei Hoplite MCP auf dem T3-Host zu prüfen. Lass das Projekt leer, um es über Git zu erkennen.",
+  "dea5303ec8034474": "Cloud-Brücke auf dem T3-Host",
   "2ba0f280f63fb82d": [["provider"], "-Modelle suchen"],
   "37f9b68c26ad0411": ["Referenz für ", ["provider"], "-API-Schlüssel"],
   "3f8f50ccfe32de0f": "Gespeicherter Schlüssel · gib einen neuen ein, um ihn zu ersetzen",

@@ -694,11 +694,11 @@ function ProviderDetails(props: {
                 footer={
                   view.option.cloud.agent === "codex"
                     ? gt`Save to check your ChatGPT sign-in on the T3 host. Leave the environment blank to detect it from Git.`
-                    : gt`Save to check your Hoplite sign-in on the T3 host. Leave the project blank to detect it from Git.`
+                    : gt`Save to check your Hoplite MCP sign-in on the T3 host. Leave the project blank to detect it from Git.`
                 }
               >
                 <ListInputRow
-                  label={gt`ACP bridge on the T3 host`}
+                  label={gt`Cloud bridge on the T3 host`}
                   value={draft.cloudPath ?? ""}
                   keyboard="verbatim"
                   disabled={fixed}

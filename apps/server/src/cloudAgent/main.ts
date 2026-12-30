@@ -14,6 +14,7 @@ import * as Rpc from "effect/rpc/Rpc";
 import * as RpcGroup from "effect/rpc/RpcGroup";
 import * as RpcServer from "effect/rpc/RpcServer";
 import * as Schema from "effect/Schema";
+import type * as Scope from "effect/Scope";
 import * as Stdio from "effect/Stdio";
 import * as Stream from "effect/Stream";
 import * as Acp from "effect-acp/compat";
@@ -22,8 +23,10 @@ import { makeAcpPatchedProtocol, type AcpPatchedProtocol } from "effect-acp/prot
 import * as V1 from "effect-acp/schema-v1";
 
 import * as ProcessRunner from "../processRunner.ts";
-import { runCodex } from "./codex.ts";
+import { codexModels, runCodex } from "./codex.ts";
 import { runHoplite } from "./hoplite.ts";
+import { makeHopliteMcp } from "./hopliteMcp.ts";
+import { cloudOptions, type CloudModel } from "./models.ts";
 import { cloudPrompt } from "./prompt.ts";
 
 const remoteIdPattern = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/;
@@ -48,11 +51,11 @@ const prompts = RpcGroup.make(
     error: V1.Error,
   }),
 );
-const decodePermission = Schema.decodeUnknownEffect(V1.RequestPermissionResponse);
-const approvedSnapshot = Schema.is(
+const setOption = Schema.decodeUnknownEffect(V1.SetSessionConfigOptionRequest);
+const decodeConsent = Schema.decodeUnknownOption(
   Schema.Struct({
     action: Schema.Literal("accept"),
-    content: Schema.Struct({ snapshot: Schema.Literal("Push snapshot") }),
+    content: Schema.Struct({ choice: Schema.String }),
   }),
 );
 const isCancel = Schema.is(V1.CancelNotification);
@@ -61,10 +64,12 @@ export type CloudTurn = Omit<typeof Session.Type, "owner" | "remoteId"> & {
   remoteId: string | undefined;
   env: NodeJS.ProcessEnv;
   update: (update: Acp.SessionUpdate | V1.SessionUpdate) => Effect.Effect<void, AcpError>;
-  permission: (
-    request: Omit<Acp.RequestPermissionRequest, "sessionId">,
-  ) => Effect.Effect<Acp.RequestPermissionResponse, AcpError>;
-  approveSnapshot: (title: string) => Effect.Effect<boolean, AcpError>;
+  model: string;
+  effort: string;
+  approve: (
+    message: string,
+    action: "Push snapshot" | "Create project",
+  ) => Effect.Effect<boolean, AcpError>;
   remember: (id: string) => Effect.Effect<void, AcpError>;
 };
 
@@ -85,7 +90,10 @@ const bridge = Effect.gen(function* () {
     );
   }
   const context = yield* Effect.context<
-    NodeServices.NodeServices | SecureRandom.SecureRandom | ProcessRunner.ProcessRunner
+    | NodeServices.NodeServices
+    | SecureRandom.SecureRandom
+    | ProcessRunner.ProcessRunner
+    | Scope.Scope
   >();
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -111,71 +119,38 @@ const bridge = Effect.gen(function* () {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   if (signingIn) {
     const result = yield* spawner.exitCode(
-      ChildProcess.make(agent, login === "--device-auth" ? ["login", login] : ["login"], {
-        env,
-        extendEnv: false,
-        stdin: "inherit",
-        stdout: "inherit",
-        stderr: "inherit",
-      }),
+      ChildProcess.make(
+        agent,
+        agent === "hoplite"
+          ? ["mcp", "start"]
+          : login === "--device-auth"
+            ? ["login", login]
+            : ["login"],
+        {
+          env,
+          extendEnv: false,
+          stdin: "inherit",
+          stdout: "inherit",
+          stderr: "inherit",
+        },
+      ),
     );
     if (result !== 0) return yield* AcpRequestError.authRequired();
     return;
   }
-  const checkAccount = Effect.fn("CloudAgent.checkAccount")(
-    function* (cwd: string) {
-      const child = yield* spawner.spawn(
-        ChildProcess.make(agent, agent === "codex" ? ["login", "status"] : ["auth", "status"], {
-          cwd,
-          env,
-          extendEnv: false,
-          stdin: "ignore",
-          forceKillAfter: "1 second",
-        }),
-      );
-      const signedIn =
-        agent === "codex"
-          ? yield* child.all.pipe(
-              Stream.decodeText(),
-              Stream.runFold(
-                () => "",
-                (text, chunk) => text + chunk.slice(0, 8192 - text.length),
-              ),
-              Effect.map((output) => /Logged in using ChatGPT\b/i.test(output)),
-            )
-          : yield* Stream.runDrain(child.all).pipe(Effect.as(true));
-      if ((yield* child.exitCode) !== 0 || !signedIn)
-        return yield* AcpRequestError.authRequired(
-          agent === "codex"
-            ? "Sign in with ChatGPT in Codex Cloud settings. An API key cannot run cloud tasks."
-            : "Check your connection and sign in to your Hoplite workspace in provider settings.",
-        );
-    },
-    Effect.scoped,
-    Effect.timeout("10 seconds"),
-    Effect.mapError((error) =>
-      error._tag === "AcpRequestError"
-        ? error
-        : AcpRequestError.internalError(
-            error._tag === "TimeoutError"
-              ? `${name} account check timed out. Check the connection on the T3 host.`
-              : `Install the ${agent} CLI on the T3 host and make it available on PATH.`,
-          ),
-    ),
-  );
+  const hoplite = yield* makeHopliteMcp;
   const sessions = new Map<
     string,
     {
       cwd: string;
-      model: string;
+      models: ReadonlyArray<CloudModel>;
+      model: CloudModel;
+      effort: string;
+      transfer: boolean;
       remoteId: string | undefined;
       cancel?: Deferred.Deferred<void>;
     }
   >();
-  const models = [
-    { modelId: "cloud", name },
-    { modelId: "cloud-worktree", name: `${name} with local changes` },
-  ];
   let transport: AcpPatchedProtocol;
 
   const handle = Effect.fn("CloudAgent.request")(function* (method: string, input: unknown) {
@@ -218,7 +193,6 @@ const bridge = Effect.gen(function* () {
         return yield* AcpRequestError.invalidParams("Expected an absolute working directory.");
       }
       const cwd = yield* fs.realPath(request.cwd);
-      yield* checkAccount(cwd);
       const sessionId = "sessionId" in request ? request.sessionId : yield* random.uuidV4();
       if (
         typeof sessionId !== "string" ||
@@ -247,28 +221,56 @@ const bridge = Effect.gen(function* () {
         }
         remoteId = saved.remoteId;
       }
-      sessions.set(sessionId, { cwd, model: "cloud", remoteId });
+      const models = yield* agent === "codex" ? codexModels(cwd, env) : hoplite.catalog;
+      const model = models[0];
+      if (!model)
+        return yield* AcpRequestError.internalError(`${name} did not return any available models.`);
+      const session = {
+        cwd,
+        models,
+        model,
+        effort: model._meta.reasoningEffort,
+        transfer: false,
+        remoteId,
+      };
+      sessions.set(sessionId, session);
       yield* transport.notify("session/update", {
         sessionId,
         update: { sessionUpdate: "available_commands_update", availableCommands: [] },
       });
       return {
         ...(method === "session/new" ? { sessionId } : {}),
-        models: { currentModelId: "cloud", availableModels: models },
+        models: { currentModelId: model.modelId, availableModels: models },
+        configOptions: cloudOptions(session),
       };
     }
-    if (method === "session/set_model") {
-      const request = yield* setModel(input);
+    if (method === "session/set_model" || method === "session/set_config_option") {
+      const request =
+        method === "session/set_model" ? yield* setModel(input) : yield* setOption(input);
       const session = sessions.get(request.sessionId);
-      if (
-        !session ||
-        session.cancel ||
-        !models.some((model) => model.modelId === request.modelId)
+      if (!session || session.cancel)
+        return yield* AcpRequestError.invalidParams("Unknown or busy cloud session.");
+      const { configId, value } =
+        "modelId" in request ? { configId: "model", value: request.modelId } : request;
+      if (configId === "model") {
+        const model = session.models.find((m) => m.modelId === value);
+        if (!model) return yield* AcpRequestError.invalidParams("Unknown cloud model.");
+        if (session.model !== model) {
+          session.model = model;
+          session.effort = model._meta.reasoningEffort;
+        }
+      } else if (
+        configId === "reasoningEffort" &&
+        typeof value === "string" &&
+        session.model._meta.reasoningEfforts.some((level) => level.value === value)
       ) {
-        return yield* AcpRequestError.invalidParams("Unknown model or unavailable cloud session.");
+        session.effort = value;
+      } else if (configId === "includeLocalChanges" && typeof value === "boolean") {
+        session.transfer = value;
+      } else {
+        return yield* AcpRequestError.invalidParams("Unsupported option for this cloud model.");
       }
-      session.model = request.modelId;
-      return {};
+      return method === "session/set_model" ? {} : { configOptions: cloudOptions(session) };
     }
     return yield* AcpRequestError.methodNotFound(method);
   });
@@ -285,8 +287,10 @@ const bridge = Effect.gen(function* () {
       env,
       cwd: session.cwd,
       remoteId: session.remoteId,
+      model: session.model.modelId,
+      effort: session.effort,
       update: (update) => transport.notify("session/update", { sessionId, update }),
-      approveSnapshot: (message) =>
+      approve: (message, action) =>
         transport
           .request("elicitation/create", {
             mode: "form",
@@ -294,31 +298,27 @@ const bridge = Effect.gen(function* () {
             message,
             requestedSchema: {
               type: "object",
-              required: ["snapshot"],
+              required: ["choice"],
               properties: {
-                snapshot: {
+                choice: {
                   type: "string",
-                  title: "GitHub snapshot",
-                  enum: ["Cancel handoff", "Push snapshot"],
+                  title: action === "Push snapshot" ? "GitHub snapshot" : "Hoplite project",
+                  enum: ["Cancel handoff", action],
                 },
               },
             },
           } satisfies V1.CreateElicitationRequest)
           .pipe(
-            Effect.map(approvedSnapshot),
+            Effect.map((response) => {
+              const result = decodeConsent(response);
+              return result._tag === "Some" && result.value.content.choice === action;
+            }),
             Effect.mapError(() =>
               AcpRequestError.internalError(
-                "This client could not confirm the GitHub push. No branch was pushed.",
+                "This client could not confirm the handoff. No action was taken.",
               ),
             ),
           ),
-      permission: (request) =>
-        transport.request("session/request_permission", { ...request, sessionId }).pipe(
-          Effect.flatMap(decodePermission),
-          Effect.mapError(() =>
-            AcpRequestError.internalError("Could not verify the permission response."),
-          ),
-        ),
       remember: Effect.fn("CloudAgent.remember")(
         function* (remoteId) {
           if (!remoteIdPattern.test(remoteId))
@@ -338,12 +338,18 @@ const bridge = Effect.gen(function* () {
       ),
     };
     return yield* Effect.gen(function* () {
-      const prepared = yield* cloudPrompt(turn, prompt, session.model === "cloud-worktree");
-      const result = Array.isArray(prepared)
-        ? yield* runHoplite(turn, prepared)
+      const transfer = session.transfer;
+      if (transfer) {
+        session.transfer = false;
+        yield* turn.update({
+          sessionUpdate: "config_option_update",
+          configOptions: cloudOptions(session),
+        });
+      }
+      const prepared = yield* cloudPrompt(turn, prompt, transfer);
+      return prepared.attachments !== undefined
+        ? yield* runHoplite(hoplite, turn, prepared)
         : yield* runCodex(turn, prepared.text, prepared.images);
-      session.model = "cloud";
-      return result;
     }).pipe(
       Effect.raceFirst(
         Deferred.await(cancel).pipe(Effect.as({ stopReason: "cancelled" as const })),

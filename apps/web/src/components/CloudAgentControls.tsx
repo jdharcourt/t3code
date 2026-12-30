@@ -5,6 +5,7 @@ import {
   cloudAgents,
   cloudHandoffInput,
   cloudHandoffMessage,
+  cloudModelSelection,
 } from "@t3tools/client-runtime/cloud-agents";
 import { threadRuntimeIsActive } from "@t3tools/client-runtime/state/models";
 import { threadHandoffClosesComposer } from "@t3tools/client-runtime/state/peerLinks";
@@ -118,11 +119,12 @@ function CloudAgentSetup({
               ? null
               : agent.agent === "codex"
                 ? gt`Install Node.js and Codex CLI on the T3 host. Save to check your ChatGPT sign-in.`
-                : gt`Install Node.js and Hoplite CLI on the T3 host. Save to check your Hoplite sign-in.`
+                : gt`Install Node.js and Hoplite CLI on the T3 host. Save to check your Hoplite MCP sign-in.`
           }
         />
         {saved ? (
           <ProviderWizardAuthenticationStep
+            announceSuccess={false}
             environmentId={environmentId}
             environmentLabel={environmentLabel}
             instanceId={agent.instanceId}
@@ -144,7 +146,7 @@ function CloudAgentSetup({
               >
                 <div className="grid gap-1.5">
                   <Label htmlFor={formId + "-path"}>
-                    <T>ACP bridge on the T3 host</T>
+                    <T>Cloud bridge on the T3 host</T>
                   </Label>
                   <div className="flex items-center gap-2">
                     <Input
@@ -263,7 +265,7 @@ export function CloudAgentControls({
     chat?.threadId ? { environmentId, threadId: chat.threadId } : null,
   );
   const [setup, setSetup] = useState<CloudAgent["instanceId"] | null>(null);
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState<CloudAgent["instanceId"] | null>(null);
   const start = useOrchestrationCommand(threadEnvironment.startTurn, { reportFailure: true });
   if (!config?.settings?.providerInstances || (chat && !canOperate)) return null;
   if (thread && (thread.archivedAt || threadHandoffClosesComposer(thread.handoff))) return null;
@@ -285,9 +287,16 @@ export function CloudAgentControls({
       return;
     }
     if (sending || running) return;
+    const draft = useComposerDraftStore.getState().getComposerDraft(chat.composer);
+    const selection = cloudModelSelection(
+      agent,
+      draft?.modelSelectionByProvider[agent.instanceId] ??
+        (draft?.activeProvider ? draft.modelSelectionByProvider[draft.activeProvider] : null) ??
+        thread?.modelSelection,
+    );
     if (chat.threadId) {
       if (!thread || agent.current) return;
-      setSending(true);
+      setSending(agent.instanceId);
       const result = await start({
         environmentId,
         input: cloudHandoffInput(
@@ -300,18 +309,15 @@ export function CloudAgentControls({
           appAtomRegistry.get(
             environmentThreadDetails.quietThreadAtom({ environmentId, threadId: thread.id }),
           )?.projection,
+          selection,
         ),
       });
-      setSending(false);
+      setSending(null);
       if (result._tag !== "Success") return;
     }
     useComposerDraftStore
       .getState()
-      .setModelSelection(
-        chat.composer,
-        { instanceId: agent.instanceId, model: "cloud" },
-        { explicit: true, replaceOptions: true },
-      );
+      .setModelSelection(chat.composer, selection, { explicit: true, replaceOptions: true });
     chat.focus();
   };
   return (
@@ -341,14 +347,14 @@ export function CloudAgentControls({
                 variant="ghost"
                 aria-label={label}
                 disabled={
-                  sending ||
+                  !!sending ||
                   (configure
                     ? !canManage || !agent.editable
                     : running || !!(chat?.threadId && (!thread || agent.current)))
                 }
                 onClick={() => void select(agent)}
               >
-                {agent.name}
+                {sending === agent.instanceId ? gt`Sending…` : agent.name}
               </Button>
             }
           />

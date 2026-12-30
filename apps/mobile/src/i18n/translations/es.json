@@ -6325,6 +6325,8 @@
   "8787cd7cbc42d9c9": "Selecciona un diff",
   "96e7eff0afd7ffac": "Actualizar diff actual",
   "c1700d02d01e7577": "Buscar en el ACP Registry",
+  "4e2f1bf067cb7c53": "Guarda para comprobar el inicio de sesión en Hoplite MCP en el servidor de T3. Deja el proyecto en blanco para detectarlo desde Git.",
+  "dea5303ec8034474": "Puente de la nube en el servidor de T3",
   "2ba0f280f63fb82d": ["Buscar modelos de ", ["provider"]],
   "37f9b68c26ad0411": ["Referencia de la clave de API de ", ["provider"]],
   "3f8f50ccfe32de0f": "Clave guardada · introduce una nueva para reemplazarla",

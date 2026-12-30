@@ -93,8 +93,10 @@ export const recoverMessages = Effect.fn("CloudAgent.recoverMessages")(function*
   );
   let remaining = limit;
   for (const range of ranges) {
-    let afterPosition = (yield* boundary(range[2]!)) - 1;
-    const end = yield* boundary(range[3]!);
+    const [start, end] = yield* Effect.all([boundary(range[2]!), boundary(range[3]!)], {
+      concurrency: 2,
+    });
+    let afterPosition = start - 1;
     if (end <= afterPosition)
       return yield* AcpRequestError.invalidParams("The conversation changed. Retry the handoff.");
     while (afterPosition < end) {

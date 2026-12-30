@@ -95,6 +95,32 @@ it.live(
     }).pipe(Effect.scoped, Effect.provide(services)),
 );
 
+it.live("reuses a published branch and transfers only changes made since the push", () =>
+  Effect.gen(function* () {
+    const { fs, path, cwd, git } = yield* checkout;
+    const deny = () => Effect.die("unexpected upload request");
+    yield* git(["commit", "-qm", "base", "--allow-empty"]);
+    yield* git(["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    yield* fs.writeFileString(path.join(cwd, "published"), "already remote".repeat(2000));
+    yield* git(["add", "."]);
+    yield* git(["commit", "-qm", "published work"]);
+    yield* git(["update-ref", "refs/remotes/origin/feat/cloud-test", "HEAD"]);
+    const head = yield* git(["rev-parse", "HEAD"]);
+    const tree = yield* git(["rev-parse", "HEAD^{tree}"]);
+    expect(yield* transferWorkspace(cwd, 0, deny)).toMatchObject({
+      base: head,
+      tree,
+      patch: "",
+      files: 0,
+    });
+    yield* fs.writeFileString(path.join(cwd, "untracked"), "new work");
+    const snapshot = yield* transferWorkspace(cwd, 1024, deny);
+    expect(snapshot.base).toBe(head);
+    expect(snapshot.patch).toContain("new work");
+    expect(snapshot.patch).not.toContain("already remote");
+  }).pipe(Effect.scoped, Effect.provide(services)),
+);
+
 it.live(
   "blocks credentials and mismatched push destinations before requesting a GitHub upload",
   () =>
@@ -107,7 +133,7 @@ it.live(
       );
       yield* fs.remove(path.join(cwd, ".env.local"));
       const file = path.join(cwd, "work");
-      yield* fs.writeFileString(file, "-----BEGIN PRIVATE KEY-----");
+      yield* fs.writeFileString(file, ["-----BEGIN", "PRIVATE KEY-----"].join(" "));
       expect((yield* Effect.flip(transferWorkspace(cwd, 5000, deny))).message).toContain(
         "credentials",
       );

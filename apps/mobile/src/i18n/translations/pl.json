@@ -6774,6 +6774,8 @@
   "8787cd7cbc42d9c9": "Wybierz diff",
   "96e7eff0afd7ffac": "Odśwież bieżący diff",
   "c1700d02d01e7577": "Szukaj w rejestrze ACP",
+  "4e2f1bf067cb7c53": "Zapisz, aby sprawdzić logowanie do Hoplite MCP na hoście T3. Pozostaw pole projektu puste, aby wykryć go na podstawie Git.",
+  "dea5303ec8034474": "Most do chmury na hoście T3",
   "2ba0f280f63fb82d": ["Szukaj modeli ", ["provider"]],
   "37f9b68c26ad0411": ["Nazwa klucza API ", ["provider"]],
   "3f8f50ccfe32de0f": "Zapisany klucz · wprowadź nowy, aby zastąpić",

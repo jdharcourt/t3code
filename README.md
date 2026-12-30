@@ -16,9 +16,9 @@ To go back, choose **View → Restore Bundled Frontend**. See the [desktop front
 
 ## Cloud agents
 
-Set up **Hoplite** or **Codex Cloud** in **Settings → Providers**. In a new chat, choose the cloud provider in the model picker. To continue existing work, open **Thread details** at the top right and choose a provider under **Continue in**. Responses and progress appear in the same chat.
+Set up **Hoplite** or **Codex Cloud** in **Settings → Providers**. In a new chat, choose the provider, model and reasoning level in the model picker. To continue existing work, open **Thread details** at the top right and choose a provider under **Continue in**. Responses and progress appear in the same chat.
 
-The [cloud setup guide](./docs/user/providers-acp.md#cloud-agents-in-this-fork) covers sign-in, the included ACP bridge, and exactly what leaves the machine. Review untracked files before handing off a repository.
+The [cloud setup guide](./docs/user/providers-acp.md#cloud-agents-in-this-fork) covers ChatGPT sign-in, Hoplite MCP, and what leaves the machine. Review untracked files before handing off a repository.
 
 ## Backgrounds
 

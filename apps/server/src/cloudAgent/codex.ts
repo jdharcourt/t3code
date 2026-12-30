@@ -9,6 +9,79 @@ import { AcpRequestError } from "effect-acp/errors";
 import type { ToolKind } from "effect-acp/schema-v1";
 
 import type { CloudTurn } from "./main.ts";
+import { cloudModel, level, modelId } from "./models.ts";
+
+const decodeModels = Schema.decodeUnknownEffect(
+  Schema.fromJsonString(
+    Schema.Struct({
+      models: Schema.Array(
+        Schema.Struct({
+          slug: modelId,
+          display_name: Schema.String,
+          visibility: Schema.String,
+          default_reasoning_level: Schema.NullOr(level),
+          supported_reasoning_levels: Schema.Array(Schema.Struct({ effort: level })),
+        }),
+      ),
+    }),
+  ),
+);
+
+export const codexModels = Effect.fn("CloudAgent.codexModels")(
+  function* (cwd: string, env: NodeJS.ProcessEnv) {
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const command = Effect.fn("CloudAgent.codexInfo")(function* (args: string[], limit: number) {
+      const child = yield* spawner.spawn(
+        ChildProcess.make("codex", args, {
+          cwd,
+          env,
+          extendEnv: false,
+          stdin: "ignore",
+          forceKillAfter: "1 second",
+          ...(args[0] === "debug" ? { stderr: "ignore" as const } : {}),
+        }),
+      );
+      const text = yield* child.all.pipe(
+        Stream.decodeText(),
+        Stream.runFold(
+          () => "",
+          (value, chunk) => value + chunk.slice(0, limit - value.length),
+        ),
+      );
+      return (yield* child.exitCode) === 0 ? text : "";
+    }, Effect.scoped);
+    const [account, json] = yield* Effect.all(
+      [
+        command(["login", "status"], 8192),
+        command(["debug", "models", "--bundled"], 8 * 1024 * 1024),
+      ],
+      { concurrency: 2 },
+    );
+    if (!/Logged in using ChatGPT\b/i.test(account))
+      return yield* AcpRequestError.authRequired(
+        "Sign in with ChatGPT in Codex Cloud settings. An API key cannot run cloud tasks.",
+      );
+    const { models } = yield* decodeModels(json);
+    return models
+      .filter((model) => model.visibility === "list")
+      .map((model) =>
+        cloudModel(
+          model.slug,
+          model.display_name,
+          model.supported_reasoning_levels.map(({ effort }) => effort),
+          model.default_reasoning_level ?? "",
+        ),
+      );
+  },
+  Effect.timeout("10 seconds"),
+  Effect.mapError((error) =>
+    error._tag === "AcpRequestError"
+      ? error
+      : AcpRequestError.internalError(
+          "Could not read the Codex Cloud models. Install the latest Codex CLI on the T3 host.",
+        ),
+  ),
+);
 
 const Event = Schema.Struct({
   type: Schema.String,
@@ -54,6 +127,8 @@ export const runCodex = Effect.fn("CloudAgent.runCodex")(function* (
       args.push("--image", file);
     }
   }
+  args.push("--model", turn.model);
+  if (turn.effort) args.push("-c", `model_reasoning_effort="${turn.effort}"`);
   args.push("--json");
   if (turn.remoteId) args.push(turn.remoteId);
   else if (turn.target) args.push("--env", turn.target);

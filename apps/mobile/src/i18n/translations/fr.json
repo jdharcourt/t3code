@@ -6353,6 +6353,8 @@
   "8787cd7cbc42d9c9": "Sélectionnez un diff",
   "96e7eff0afd7ffac": "Actualiser le diff actuel",
   "c1700d02d01e7577": "Rechercher dans l’ACP Registry",
+  "4e2f1bf067cb7c53": "Enregistrez pour vérifier votre connexion à Hoplite MCP sur l’hôte T3. Laissez le projet vide pour le détecter à partir de Git.",
+  "dea5303ec8034474": "Passerelle cloud sur l’hôte T3",
   "2ba0f280f63fb82d": ["Rechercher des modèles ", ["provider"]],
   "37f9b68c26ad0411": ["Référence de la clé d’API ", ["provider"]],
   "3f8f50ccfe32de0f": "Clé enregistrée · saisissez-en une nouvelle pour la remplacer",

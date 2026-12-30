@@ -6289,6 +6289,8 @@
   "8787cd7cbc42d9c9": "Selecione um diff",
   "96e7eff0afd7ffac": "Atualizar o diff atual",
   "c1700d02d01e7577": "Pesquisar no ACP Registry",
+  "4e2f1bf067cb7c53": "Salve para verificar seu login no Hoplite MCP no host do T3. Deixe o projeto em branco para detectá-lo pelo Git.",
+  "dea5303ec8034474": "Ponte para a nuvem no host do T3",
   "2ba0f280f63fb82d": ["Pesquisar modelos do ", ["provider"]],
   "37f9b68c26ad0411": ["Referência da chave de API do ", ["provider"]],
   "3f8f50ccfe32de0f": "Chave salva · informe uma nova para substituir",

@@ -463,23 +463,37 @@ describe("ACP Registry probe", () => {
           Effect.gen(function* () {
             const fs = yield* FileSystem.FileSystem;
             const bin = yield* fs.makeTempDirectoryScoped({ prefix: "cloud-account-" });
-            const cli = NodePath.join(bin, agent);
+            const cli = NodePath.join(bin, "codex");
+            const transport = NodePath.join(bin, "transport.mjs");
+            yield* fs.writeFileString(
+              transport,
+              `
+globalThis.fetch = async (url, init) => {
+  if (url !== "https://api.hoplite.sh/mcp" || init.headers.authorization !== "Bearer test-account") throw Error();
+  const {method, id, params} = JSON.parse(init.body);
+  if (method === "notifications/initialized") return new Response(null,{status:202});
+  if (method === "initialize") return Response.json({jsonrpc:"2.0",id,result:{protocolVersion:"2025-06-18",capabilities:{}}});
+  if (method !== "tools/call" || params.name !== "hoplite_call_api" || params.arguments.method !== "GET" || params.arguments.path !== "/api/model-providers") throw Error();
+  const body = {runConfig:{defaultModelId:"test-model",defaultReasoning:"low"}, models:[{id:"test-model",name:"Test model",capabilities:{reasoningLevels:["low","high"]}},{id:"test-max",name:"Test max",capabilities:{reasoningLevels:["low","max"]}}]};
+  return Response.json({jsonrpc:"2.0",id,result:{structuredContent:{ok:true,status:200,body}}});
+};`,
+            );
             const check = probeAcpRegistryConfiguration({
               instanceId: ProviderInstanceId.make(`t3_${agent}_cloud`),
               settings: decodeSettings({
                 source: "local",
                 commandPath: process.execPath,
-                commandArgs: [NodePath.join(__dirname, "../cloudAgent/main.ts"), agent],
+                commandArgs: [
+                  "--import",
+                  NodeURL.pathToFileURL(transport).href,
+                  NodePath.join(__dirname, "../cloudAgent/main.ts"),
+                  agent,
+                ],
               }),
               cwd: bin,
-              environment: { PATH: bin, HOME: bin },
+              environment: { PATH: bin, HOME: bin, XDG_CONFIG_HOME: bin, HOPLITE_API_KEY: "" },
             });
-            yield* fs.writeFileString(
-              cli,
-              agent === "codex"
-                ? '#!/bin/sh\necho "Logged in using an API key" >&2\n'
-                : "#!/bin/sh\nexit 1\n",
-            );
+            yield* fs.writeFileString(cli, '#!/bin/sh\necho "Logged in using an API key" >&2\n');
             yield* fs.chmod(cli, 0o700);
             const error = yield* Effect.flip(check);
             expect(error.reason).toBe("authentication_failed");
@@ -487,19 +501,47 @@ describe("ACP Registry probe", () => {
               type: "terminal",
               id: `${agent}-login`,
             });
-            yield* fs.writeFileString(
-              cli,
-              agent === "codex"
-                ? '#!/bin/sh\n[ "$*" = "login status" ] && echo "Logged in using ChatGPT" >&2\n'
-                : '#!/bin/sh\n[ "$*" = "auth status" ]\n',
-            );
+            if (agent === "codex") {
+              yield* fs.writeFileString(
+                cli,
+                `#!/bin/sh
+if [ "$*" = "login status" ]; then
+  echo "Logged in using ChatGPT" >&2
+elif [ "$*" = "debug models --bundled" ]; then
+  echo '{"models":[{"slug":"test-model","display_name":"Test model","visibility":"list","default_reasoning_level":"low","supported_reasoning_levels":[{"effort":"low"},{"effort":"high"}]},{"slug":"test-max","display_name":"Test max","visibility":"list","default_reasoning_level":"low","supported_reasoning_levels":[{"effort":"low"},{"effort":"max"}]}]}'
+else
+  exit 1
+fi
+`,
+              );
+            } else {
+              yield* fs.makeDirectory(NodePath.join(bin, "hoplite"));
+              yield* fs.writeFileString(
+                NodePath.join(bin, "hoplite", "mcp-oauth.json"),
+                '{"version":1,"baseUrl":"https://api.hoplite.sh","resource":"https://api.hoplite.sh/mcp","clientId":"test","scope":"local","tokenType":"Bearer","accessToken":"test-account","expiresAt":"2099-01-01T00:00:00Z"}',
+                { mode: 0o600 },
+              );
+            }
             const { probe } = yield* check;
             expect(probe.authMethods.map((method) => method.id)).toEqual(
               agent === "codex" ? ["codex-login", "codex-device"] : ["hoplite-login"],
             );
             expect(probe.ready).toBe(true);
             expect(probe.sessionManagement.canLoad).toBe(true);
-            expect(probe.models.map((model) => model.id)).toEqual(["cloud", "cloud-worktree"]);
+            expect(probe.models).toMatchObject([
+              {
+                id: "test-model",
+                reasoningEffort: {
+                  id: "reasoningEffort",
+                  currentValue: "low",
+                  options: [{ id: "low" }, { id: "high" }],
+                },
+              },
+              { id: "test-max", reasoningEffort: { options: [{ id: "low" }, { id: "max" }] } },
+            ]);
+            expect(probe.configOptions).toContainEqual(
+              expect.objectContaining({ id: "includeLocalChanges", currentValue: false }),
+            );
           }).pipe(Effect.scoped, Effect.provide(layerCatalog)),
       );
     },

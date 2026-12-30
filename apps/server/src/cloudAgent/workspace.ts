@@ -10,7 +10,7 @@ const privatePath =
   /(?:^|\/)(?:\.env(?:\..*)?|\.npmrc|\.netrc|\.pypirc|\.git-credentials|\.ssh|\.aws|\.gnupg|id_(?:rsa|ed25519|ecdsa)(?:\.pub)?|credentials\.json|[^/]*\.(?:key|pem|p12|pfx))(?:\/|$)/i;
 export const privateData =
   /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----|(?:gh[pousr]_|github_pat_|sk-(?:proj-)?)[\w-]{25,}|\bAKIA[A-Z0-9]{16}\b|\bAuthorization:\s*Bearer\s+[A-Za-z0-9._~-]{20,}/i;
-const githubRemote =
+export const githubRemote =
   /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([a-z0-9][a-z0-9-]{0,38}\/[a-z0-9_.-]{1,100}?)(?:\.git)?$/i;
 
 export const compressTransfer = Effect.fn("CloudAgent.compressTransfer")(function* (text: string) {
@@ -66,7 +66,7 @@ export const transferWorkspace = Effect.fn("CloudAgent.transferWorkspace")(funct
     "--porcelain=v2",
     "--branch",
     "--no-ahead-behind",
-    "--untracked-files=no",
+    "--untracked-files=normal",
     "--ignore-submodules=none",
     "-z",
   )).split("\0");
@@ -81,17 +81,33 @@ export const transferWorkspace = Effect.fn("CloudAgent.transferWorkspace")(funct
     );
   }
   const head = /^# branch\.oid ([a-f0-9]{40,64})$/.exec(status[0] ?? "")?.[1];
+  const published = /^# branch\.head ([A-Za-z0-9][A-Za-z0-9_./-]{0,199})$/.exec(
+    status[1] ?? "",
+  )?.[1];
   const origins = (yield* git(
     "for-each-ref",
     "--format=%(objectname) %(refname:strip=3)",
     "refs/remotes/origin/main",
     "refs/remotes/origin/HEAD",
     "refs/remotes/origin/master",
+    ...(published ? [`refs/remotes/origin/${published}`] : []),
   ))
     .trim()
     .split("\n");
-  const origin = (origins.find((ref) => ref.endsWith(" main")) ?? origins[0])?.split(" ")[0];
-  const base = head && origin ? (yield* git("merge-base", head, origin)).trim() : null;
+  const tracked = origins.find((ref) => ref.endsWith(` ${published}`));
+  const origin = (tracked ?? origins.find((ref) => ref.endsWith(" main")) ?? origins[0])?.split(
+    " ",
+  )[0];
+  const base =
+    head && origin
+      ? head === origin
+        ? head
+        : (yield* git("merge-base", head, origin)).trim()
+      : null;
+  if (base && head === base && status.every((line) => !line || line.startsWith("# "))) {
+    const tree = (yield* git("rev-parse", `${base}^{tree}`)).trim();
+    return { base, tree, patch: "", files: 0, branch: null, compressed: null };
+  }
   const objects = (yield* git(
     "rev-parse",
     "--path-format=absolute",
@@ -136,14 +152,18 @@ export const transferWorkspace = Effect.fn("CloudAgent.transferWorkspace")(funct
       );
     }
     const patch = yield* git("diff", "--binary", "--full-index", ...diff);
+    if (privateData.test(patch)) {
+      return yield* AcpRequestError.invalidParams(
+        "The patch may contain credentials. Remove them before handing off.",
+      );
+    }
     if (
-      privateData.test(patch) ||
       /^(?:(?:new file|deleted file|old|new) mode|index [a-f0-9]+\.\.[a-f0-9]+) 160000$/m.test(
         patch,
       )
     ) {
       return yield* AcpRequestError.invalidParams(
-        "The changes contain credentials or a nested repository that cannot be transferred safely.",
+        "Hand off nested repositories from their own worktrees.",
       );
     }
     return { patch, files: files.length };

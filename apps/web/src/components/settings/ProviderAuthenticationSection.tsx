@@ -88,6 +88,7 @@ export function ProviderAuthenticationSection({
   provider,
   readOnly,
   justInstalled = false,
+  announceSuccess = true,
   signInKey,
 }: {
   readonly environmentId: EnvironmentId;
@@ -97,6 +98,7 @@ export function ProviderAuthenticationSection({
   readonly readOnly: boolean;
   /** The program was installed, which the provider's own next check has yet to report. */
   readonly justInstalled?: boolean;
+  readonly announceSuccess?: boolean;
   readonly signInKey?: SignInKeyChoice | undefined;
 }) {
   const m = useMessages();
@@ -125,7 +127,7 @@ export function ProviderAuthenticationSection({
   const { name } = providerNames(provider);
   const signInPlace = useSignInPlace(environmentId);
   useFinishedToast(
-    { running: active, succeeded: auth?.phase === "succeeded" },
+    { running: active, succeeded: announceSuccess && auth?.phase === "succeeded" },
     gt`Signed in to ${{ provider: name }}`,
   );
   const canStart = provider.enabled && provider.installed;

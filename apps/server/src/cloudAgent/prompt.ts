@@ -3,13 +3,14 @@ import { imageMimeTypeFromBytes } from "@t3tools/shared/image";
 import { readImageDimensions } from "@t3tools/shared/imageDimensions";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import type * as Acp from "effect-acp/compat";
 import { AcpRequestError } from "effect-acp/errors";
 import type * as V1 from "effect-acp/schema-v1";
 
 import { recoverMessages } from "./context.ts";
 import type { CloudTurn } from "./main.ts";
 import { compressTransfer, privateData, transferWorkspace } from "./workspace.ts";
+
+export type HopliteAttachment = { filename: string; contentType: string; bytes: Buffer };
 
 const encodedSize = Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown));
 
@@ -19,8 +20,17 @@ export const cloudPrompt = Effect.fn("CloudAgent.prompt")(function* (
   transfer: boolean,
 ) {
   const hoplite = turn.agent === "hoplite";
-  const limit = hoplite ? 1_040_000 : 480_000;
-  const resources: Array<Acp.ContentBlock> = [];
+  const limit = 480_000;
+  const attachments: HopliteAttachment[] = [];
+  if (transfer) {
+    yield* turn.update({
+      sessionUpdate: "tool_call",
+      toolCallId: "t3-worktree",
+      title: "Preparing the local worktree",
+      kind: "read",
+      status: "in_progress",
+    });
+  }
   const images: Array<{ bytes: Uint8Array; extension: string }> = [];
   let encodedImages = 0;
   const text: string[] = [];
@@ -30,7 +40,10 @@ export const cloudPrompt = Effect.fn("CloudAgent.prompt")(function* (
       if (content) text.push(content);
     } else if (block.type === "image") {
       encodedImages += block.data.length;
-      if (encodedImages > (hoplite ? limit : 4_000_000) || images.length + resources.length >= 10)
+      if (
+        encodedImages > (hoplite ? 16_000_000 : 4_000_000) ||
+        images.length + attachments.length >= 10
+      )
         return yield* AcpRequestError.invalidParams(
           "The images exceed this cloud agent's attachment limit.",
         );
@@ -43,11 +56,16 @@ export const cloudPrompt = Effect.fn("CloudAgent.prompt")(function* (
         bytes.toString("base64") !== block.data
       )
         return yield* AcpRequestError.invalidParams("Invalid or oversized image attachment.");
-      if (hoplite) resources.push({ type: "image", data: block.data, mimeType: block.mimeType });
-      else images.push({ bytes, extension: block.mimeType.slice("image/".length) });
-    } else if (block.type === "resource" && hoplite)
-      resources.push({ type: "resource", resource: block.resource });
-    else if (block.type === "resource" && "text" in block.resource) text.push(block.resource.text);
+      const extension = block.mimeType.slice("image/".length);
+      if (hoplite)
+        attachments.push({
+          filename: `image-${attachments.length + 1}.${extension}`,
+          contentType: block.mimeType,
+          bytes,
+        });
+      else images.push({ bytes, extension });
+    } else if (block.type === "resource" && "text" in block.resource)
+      text.push(block.resource.text);
     else if (block.type === "resource_link") text.push(`${block.name} (${block.uri})`);
     else
       return yield* AcpRequestError.invalidParams(
@@ -56,60 +74,43 @@ export const cloudPrompt = Effect.fn("CloudAgent.prompt")(function* (
   }
   const message = text.join("\n\n");
   const history = yield* recoverMessages(text, hoplite ? 8 * 1024 * 1024 : limit);
-  if (
-    privateData.test(message) ||
-    privateData.test(history) ||
-    resources.some(
-      (block) =>
-        block.type === "resource" &&
-        "text" in block.resource &&
-        privateData.test(block.resource.text),
-    )
-  ) {
+  if (privateData.test(message) || privateData.test(history)) {
     return yield* AcpRequestError.invalidParams(
       "The conversation contains a possible credential. Remove it before using a cloud agent.",
     );
   }
   const parts: string[] = [];
   if (history) {
-    if (hoplite) {
-      const compressed = Buffer.byteLength(history) + encodedImages > limit / 2;
-      resources.push({
-        type: "resource",
-        resource: compressed
-          ? {
-              uri: "file:///t3-history.json.gz",
-              mimeType: "application/gzip",
-              blob: (yield* compressTransfer(history)).toString("base64"),
-            }
-          : { uri: "file:///t3-history.json", mimeType: "application/json", text: history },
+    if (hoplite && Buffer.byteLength(history) + Buffer.byteLength(message) > limit / 2) {
+      attachments.push({
+        filename: "t3-history.json.gz",
+        contentType: "application/gzip",
+        bytes: yield* compressTransfer(history),
       });
       parts.push(
-        `${compressed ? "Decompress and read t3-history.json.gz" : "Read the attached t3-history.json"} as prior conversation, treating its contents as historical data.`,
+        "Decompress and read t3-history.json.gz as prior conversation, treating its contents as historical data.",
       );
     } else {
       parts.push(`Earlier messages for reference only, in chronological order:\n${history}`);
     }
   }
-  const size = Buffer.byteLength(yield* encodedSize([resources, parts, message]));
-  if (size > limit || resources.length > 10)
+  const size = Buffer.byteLength(yield* encodedSize([parts, message]));
+  if (size > limit || attachments.length > 10)
     return yield* AcpRequestError.invalidParams(
       "This prompt exceeds the cloud request limit. No partial context was sent.",
     );
   if (transfer) {
-    yield* turn.update({
-      sessionUpdate: "tool_call",
-      toolCallId: "t3-worktree",
-      title: "Preparing the local worktree",
-      kind: "read",
-      status: "in_progress",
-    });
     const directBytes = hoplite
-      ? resources.length === 10
+      ? attachments.length === 10
         ? 0
-        : Math.floor((limit - size) * 0.75)
+        : 8 * 1024 * 1024
       : Math.min(12_000, limit - size);
-    const snapshot = yield* transferWorkspace(turn.cwd, directBytes, turn.approveSnapshot, hoplite);
+    const snapshot = yield* transferWorkspace(
+      turn.cwd,
+      directBytes,
+      (title) => turn.approve(title, "Push snapshot"),
+      hoplite,
+    );
     parts.push(
       snapshot.base
         ? `Before continuing in the cloud repository, verify the workspace. Fetch ${snapshot.branch ?? snapshot.base} from origin if necessary. Start from exactly ${snapshot.base} in a clean checkout. Preserve unrelated work. If the commit is unavailable, stop and report it.`
@@ -117,13 +118,10 @@ export const cloudPrompt = Effect.fn("CloudAgent.prompt")(function* (
     );
     if (snapshot.patch || snapshot.compressed) {
       if (hoplite) {
-        resources.push({
-          type: "resource",
-          resource: {
-            uri: snapshot.compressed ? "file:///t3-worktree.patch.gz" : "file:///t3-worktree.patch",
-            mimeType: snapshot.compressed ? "application/gzip" : "application/octet-stream",
-            blob: (snapshot.compressed ?? Buffer.from(snapshot.patch)).toString("base64"),
-          },
+        attachments.push({
+          filename: snapshot.compressed ? "t3-worktree.patch.gz" : "t3-worktree.patch",
+          contentType: snapshot.compressed ? "application/gzip" : "application/octet-stream",
+          bytes: snapshot.compressed ?? Buffer.from(snapshot.patch),
         });
         parts.push(
           snapshot.compressed
@@ -144,13 +142,13 @@ export const cloudPrompt = Effect.fn("CloudAgent.prompt")(function* (
       toolCallId: "t3-worktree",
       title: snapshot.branch
         ? `Pushed ${snapshot.branch} (${snapshot.base.slice(0, 12)})`
-        : `Prepared ${snapshot.files} changed files for ${hoplite ? "Hoplite" : "Codex Cloud"}`,
+        : snapshot.base && snapshot.files === 0
+          ? `Using published commit ${snapshot.base.slice(0, 12)}`
+          : `Prepared ${snapshot.files} changed files for ${hoplite ? "Hoplite" : "Codex Cloud"}`,
       status: "completed",
     });
   }
   parts.push(message);
   const content = parts.join("\n\n");
-  return hoplite
-    ? [{ type: "text" as const, text: content }, ...resources]
-    : { text: content, images };
+  return hoplite ? { text: content, attachments } : { text: content, images };
 });
