@@ -134,6 +134,7 @@ export function useThreadGitMenu(input: {
   readonly onOpenGitOverview?: () => void;
 }): {
   readonly title: string;
+  readonly isRepo: boolean;
   readonly items: ReadonlyArray<MenuItem>;
   readonly busy: string | null;
   readonly linkedPullRequests: {
@@ -375,6 +376,7 @@ export function useThreadGitMenu(input: {
   ];
   return {
     title: m(msg("Git controls")),
+    isRepo: status?.isRepo ?? !!(shell?.worktreePath || shell?.branch),
     items,
     busy: git.operationLabel,
     linkedPullRequests: {

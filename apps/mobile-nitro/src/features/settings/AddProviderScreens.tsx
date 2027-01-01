@@ -448,12 +448,68 @@ function ProviderDetails(
               label={m(msg("Instance ID"))}
               defaultValue={view.instanceId}
               verbatim
-              disabled={fixed}
+              disabled={fixed || !!view.option.cloud}
               onChange={(instanceIdOverride) =>
                 change((current) => updateNewProvider(current, { instanceIdOverride }))
               }
             />
           </GroupedSection>,
+          ...(view.option.cloud
+            ? [
+                <GroupedSection
+                  key="cloud"
+                  problem={
+                    problems.has("config.commandPath")
+                      ? m(
+                          msg(
+                            "Enter an absolute path to cloud-agent.mjs and a valid ID or leave the ID blank.",
+                          ),
+                        )
+                      : undefined
+                  }
+                  footer={
+                    view.option.cloud.agent === "codex"
+                      ? m(
+                          msg(
+                            "Save to check your ChatGPT sign-in on the T3 host. Leave the environment blank to detect it from Git.",
+                          ),
+                        )
+                      : m(
+                          msg(
+                            "Save to check your Hoplite sign-in on the T3 host. Leave the project blank to detect it from Git.",
+                          ),
+                        )
+                  }
+                >
+                  <FieldRow
+                    label={m(msg("ACP bridge on the T3 host"))}
+                    defaultValue={draft.cloudPath ?? ""}
+                    verbatim
+                    disabled={fixed}
+                    onChange={(text) =>
+                      change((current) =>
+                        updateNewProvider(current, { cloudPath: text.slice(0, 4096) }),
+                      )
+                    }
+                  />
+                  <FieldRow
+                    label={
+                      view.option.cloud.agent === "codex"
+                        ? m(msg("Codex Cloud environment ID"))
+                        : m(msg("Hoplite project ID"))
+                    }
+                    defaultValue={draft.cloudTarget ?? ""}
+                    verbatim
+                    disabled={fixed}
+                    onChange={(text) =>
+                      change((current) =>
+                        updateNewProvider(current, { cloudTarget: text.slice(0, 256) }),
+                      )
+                    }
+                  />
+                </GroupedSection>,
+              ]
+            : []),
           ...(!view.hasOwnSettings
             ? []
             : providerConfigSections(m, {

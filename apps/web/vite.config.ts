@@ -1,3 +1,4 @@
+import * as NodeURL from "node:url";
 import * as NodeZlib from "node:zlib";
 
 import react from "@vitejs/plugin-react";
@@ -443,6 +444,30 @@ export default defineConfig(({ command, mode }) => {
       desktopFrontendPlugin(),
       chunkCycleGuardPlugin(),
       dropUnreferencedAssetsPlugin(),
+      {
+        name: "t3code:cloud-agent",
+        apply: "build",
+        enforce: "post",
+        async generateBundle() {
+          const { Rolldown } = await import("vite-plus/pack");
+          const bundle = await Rolldown.rolldown({
+            input: NodeURL.fileURLToPath(
+              new URL("../server/src/cloudAgent/main.ts", import.meta.url),
+            ),
+            platform: "node",
+          });
+          try {
+            const { output } = await bundle.generate({
+              format: "esm",
+              codeSplitting: false,
+              minify: true,
+            });
+            this.emitFile({ type: "asset", fileName: "cloud-agent.mjs", source: output[0].code });
+          } finally {
+            await bundle.close();
+          }
+        },
+      },
       wholeCjkFontsOnlyPlugin(),
       builtDev
         ? undefined

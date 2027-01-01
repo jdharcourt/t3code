@@ -13,7 +13,7 @@ import time
 
 REPO = "jdharcourt/t3code"
 ASSET = "t3code-web.tar.gz"
-TAG = re.compile(r"t3code-v\d+\.\d+\.\d+-nightly\.\d{8}\.\d+-[0-9a-f]{12}")
+TAG = re.compile(r"t3code-(?:main|v\d+\.\d+\.\d+-nightly\.\d{8}\.\d+)-[0-9a-f]{12}")
 ROOT = Path.home() / "Library/Application Support/T3 Code Frontend"
 MIB = 1024 * 1024
 
@@ -98,7 +98,7 @@ def install(staging, root, tag):
     record.replace(state)
 
 
-def update(root):
+def update(root, *, automatic=False):
     if root.is_symlink():
         raise ValueError("Unexpected link at T3 Code root")
     root.mkdir(exist_ok=True, parents=True, mode=0o700)
@@ -114,6 +114,14 @@ def update(root):
         if state.exists() and (root / "web/index.html").is_file() and json.loads(state.read_text()).get("tag") == tag:
             print(f"Already running {tag}")
             return
+        if automatic:
+            # Do not install stale releases, manual uploads or unmerged branch builds.
+            head = tmp / "main.json"
+            fetch(f"https://api.github.com/repos/{REPO}/git/ref/heads/main", MIB, head)
+            sha = json.loads(head.read_text())["object"]["sha"]
+            if (release["author"]["login"] != "github-actions[bot]"
+                    or release["target_commitish"] != sha or not tag.endswith("-" + sha[:12])):
+                raise ValueError("Waiting for a tested release of current main")
         assets = [asset for asset in release["assets"] if asset["name"] == ASSET]
         if len(assets) != 1 or not 0 < assets[0]["size"] <= 192 * MIB:
             raise ValueError("Missing or oversized frontend")
@@ -121,6 +129,8 @@ def update(root):
         fetch(f"https://github.com/{REPO}/releases/download/{tag}/{ASSET}", assets[0]["size"], archive)
         staging = tmp / "staging"
         unpack(archive, assets[0]["digest"], staging)
+        if automatic and not (staging / "cloud-agent.mjs").stat().st_size:
+            raise ValueError("Missing cloud bridge")
         install(staging, root, tag)
         print(f"Installed {tag} in {root / 'web'}")
 
@@ -128,13 +138,17 @@ def update(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Install the latest tested T3 Code frontend on this Mac.")
     parser.add_argument("--follow", action="store_true", help="Check every 30 minutes until you close this command.")
+    parser.add_argument("--automatic", choices=["Waypost", "T3 Code Frontend"])
     args = parser.parse_args()
     if sys.platform != "darwin":
         parser.error("Use the web archive from the T3 Code release on this platform.")
     os.umask(0o077)
     while True:
         try:
-            update(ROOT)
+            if args.automatic:
+                update(ROOT.parent / args.automatic, automatic=True)
+            else:
+                update(ROOT)
         except (OSError, KeyError, TypeError, ValueError, tarfile.TarError, subprocess.CalledProcessError) as error:
             print(f"T3 Code update failed. {error}", file=sys.stderr)
             if not args.follow:

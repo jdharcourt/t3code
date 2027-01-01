@@ -1,3 +1,4 @@
+import appCss from "~/index.css?inline";
 import { recordServerClock } from "@t3tools/client-runtime/clock";
 import {
   scopeProjectRef,
@@ -1714,6 +1715,161 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
   const sent = { text: "keep going", instanceId: CODEX_PROVIDER.instanceId };
   await vi.waitFor(() => expect(messages()).toContainEqual(sent));
   expect(messages()).toEqual([sent]);
+});
+
+it.each([
+  ["existing", "hoplite"],
+  ["existing", "codex"],
+  ["new", "hoplite"],
+  ["new", "codex"],
+] as const)("selects the cloud provider in a %s thread with %s", async (kind, agent) => {
+  const style = document.createElement("style");
+  style.textContent = appCss;
+  document.head.append(style);
+  using _styles = { [Symbol.dispose]: () => style.remove() };
+  const local = coldClaudeThread(`cloud-handoff-${agent}-${kind}`);
+  const thread = {
+    ...local,
+    runs: local.runs.map((run) => (run.ordinal === 2 ? { ...run, freshContext: true } : run)),
+    items: local.items.map((item) =>
+      item.type === "user_message"
+        ? {
+            ...item,
+            attachments: [
+              {
+                type: "image" as const,
+                id: item.ordinal === 0 ? "before-clear" : "after-clear",
+                name: "work.png",
+                mimeType: "image/png",
+                sizeBytes: 96,
+              },
+            ],
+          }
+        : item,
+    ),
+  };
+  const existing = kind === "existing";
+  const name = agent === "hoplite" ? "Hoplite" : "Codex Cloud";
+  const instanceId = `t3_${agent}_cloud`;
+  using _environment = installFakeEnvironment(existing ? [thread] : [], {
+    acceptCommands: true,
+    providers: [
+      CLAUDE_PROVIDER,
+      CODEX_PROVIDER,
+      {
+        ...CODEX_PROVIDER,
+        driver: "acpRegistry",
+        instanceId,
+        displayName: name,
+        models: ["Astra", "Sol"].map((model, index) => ({
+          slug: "gpt-" + model.toLowerCase(),
+          name: model,
+          isCustom: false,
+          isDefault: index === 0,
+          capabilities: {
+            optionDescriptors: [
+              {
+                id: "reasoningEffort",
+                type: "select",
+                role: "reasoning",
+                label: "Reasoning effort",
+                currentValue: "low",
+                options: [
+                  { id: "low", label: "Low" },
+                  { id: "high", label: "High" },
+                ],
+              },
+              {
+                id: "includeLocalChanges",
+                type: "boolean",
+                currentValue: false,
+                label: "Include local changes",
+              },
+            ],
+          },
+        })),
+      },
+    ],
+    settings: {
+      providerInstances: {
+        [instanceId]: {
+          driver: "acpRegistry",
+          enabled: true,
+          displayName: name,
+          config: {
+            source: "local",
+            commandPath: "node",
+            commandArgs: ["/app/cloud-agent.mjs", agent],
+          },
+        },
+      },
+    },
+  });
+  const launched: unknown[] = [];
+  using _launch = answerRpc(ORCHESTRATION_V2_WS_METHODS.launchThread, (input) => {
+    launched.push(input);
+    return Effect.never;
+  });
+  const draftId = DraftId.make(`draft-cloud-${agent}`);
+  if (!existing) {
+    useComposerDraftStore
+      .getState()
+      .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
+        threadId: thread.id,
+      });
+  }
+  await page.viewport(1160, 800);
+  await using app = await openApp(
+    existing ? `/${ENVIRONMENT_ID}/${thread.id}` : `/draft/${draftId}`,
+  );
+  app.container.id = "root";
+  const editor = page.getByTestId("composer-editor");
+  await expect.element(editor).toBeVisible();
+  const toggle = page.getByRole("button", { name: "Toggle thread details panel" });
+  if (toggle.element().getAttribute("aria-pressed") !== "true") await toggle.click();
+  const select = page.getByRole("button", {
+    name: existing
+      ? `Send this conversation and local changes to ${name}`
+      : `Start a new chat with ${name}`,
+  });
+  await expect.element(select).toBeVisible();
+  if (existing && agent === "hoplite") {
+    await page.getByRole("button", { name: "Set up Codex Cloud" }).click();
+    const form = page.getByRole("dialog", { name: "Set up Codex Cloud" });
+    await expect.element(form.getByLabelText("Codex Cloud environment ID")).toBeVisible();
+    await form.getByRole("button", { name: "Cancel" }).click();
+  }
+  await select.click();
+  expect(launched).toHaveLength(0);
+  if (!existing) {
+    await page.getByRole("button", { name: /Astra|Sol/ }).click();
+    await page.getByRole("option", { name: /Sol/ }).click();
+    await page.getByRole("radio", { name: "High", exact: true }).click();
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(editor);
+    await userEvent.keyboard("Develop a test case{Enter}");
+    await vi.waitFor(() => expect(launched).toHaveLength(1));
+    expect(launched[0]).toMatchObject({
+      modelSelection: {
+        instanceId,
+        model: "gpt-sol",
+        options: expect.arrayContaining([{ id: "reasoningEffort", value: "high" }]),
+      },
+    });
+    return;
+  }
+  const sent = () => dispatchedCommands().filter((command) => command.type === "message.dispatch");
+  await vi.waitFor(() => expect(sent()).toHaveLength(1));
+  expect(sent()[0]).toMatchObject({
+    threadId: thread.id,
+    attachments: [{ id: "after-clear" }],
+    modelSelection: {
+      instanceId,
+      model: "gpt-astra",
+      options: expect.arrayContaining([{ id: "includeLocalChanges", value: true }]),
+    },
+    dispatchMode: { type: "start_immediately" },
+  });
 });
 
 it("the context meter drops Claude's limit when Codex is picked, before any message is sent", async () => {

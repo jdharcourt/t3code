@@ -2,6 +2,7 @@ import {
   composerRequiresModifier,
   composerShortcutEmpty,
 } from "@t3tools/client-runtime/composer-shortcut-context";
+import { legacyCloudInstances } from "@t3tools/client-runtime/cloud-agents";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { msg, useGT, useMessages, plural, part as gtPart } from "gt-react";
@@ -710,6 +711,34 @@ export default function ChatView(props: ChatViewProps) {
   const hasServerThread =
     serverThreadShell !== null || (serverProjection !== null && fallbackUpdatedAt !== null);
   const activityProviders = useAtomValue(providersIgnoringCheckedAtAtom(environmentId));
+  const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
+    reportFailure: false,
+  });
+  const canRefreshProviders = useAtomValue(
+    serverEnvironment.refreshProviders.permissionAtom(environmentId),
+  );
+  const refreshedClouds = useRef(new Set<string>());
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- A frontend upgrade can leave the host caching the old cloud-worktree model until its next probe.
+  useEffect(() => {
+    if (!canRefreshProviders || embedded || poppedOut) return;
+    const config = appAtomRegistry.get(serverEnvironment.configValueAtom(environmentId));
+    for (const instanceId of legacyCloudInstances(config, activityProviders)) {
+      const key = `${environmentId}/${instanceId}`;
+      if (refreshedClouds.current.has(key)) continue;
+      refreshedClouds.current.add(key);
+      void refreshProviders({
+        environmentId,
+        input: { instanceId, refreshModels: true, fresh: true },
+      });
+    }
+  }, [
+    activityProviders,
+    canRefreshProviders,
+    embedded,
+    environmentId,
+    poppedOut,
+    refreshProviders,
+  ]);
   const serverRunState = useThreadStructureValue(
     routeThreadDetailRef,
     runStateSelector(hasServerThread ? activityProviders : undefined),

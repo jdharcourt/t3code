@@ -672,13 +672,60 @@ function ProviderDetails(props: {
                 label={gt`Instance ID`}
                 value={view.instanceId}
                 keyboard="verbatim"
-                disabled={fixed}
+                disabled={fixed || !!view.option.cloud}
                 onChangeText={(instanceIdOverride) =>
                   onChange((current) => updateNewProvider(current, { instanceIdOverride }))
                 }
               />
             </ListSection>
           </View>
+          {view.option.cloud ? (
+            <View
+              onLayout={({ nativeEvent }) =>
+                scroller.place("config.commandPath", nativeEvent.layout.y)
+              }
+            >
+              <ListSection
+                problem={
+                  problems.has("config.commandPath")
+                    ? gt`Enter an absolute path to cloud-agent.mjs and a valid ID or leave the ID blank.`
+                    : undefined
+                }
+                footer={
+                  view.option.cloud.agent === "codex"
+                    ? gt`Save to check your ChatGPT sign-in on the T3 host. Leave the environment blank to detect it from Git.`
+                    : gt`Save to check your Hoplite MCP sign-in on the T3 host. Leave the project blank to detect it from Git.`
+                }
+              >
+                <ListInputRow
+                  label={gt`Cloud bridge on the T3 host`}
+                  value={draft.cloudPath ?? ""}
+                  keyboard="verbatim"
+                  disabled={fixed}
+                  onChangeText={(text) =>
+                    onChange((current) =>
+                      updateNewProvider(current, { cloudPath: text.slice(0, 4096) }),
+                    )
+                  }
+                />
+                <ListInputRow
+                  label={
+                    view.option.cloud.agent === "codex"
+                      ? gt`Codex Cloud environment ID`
+                      : gt`Hoplite project ID`
+                  }
+                  value={draft.cloudTarget ?? ""}
+                  keyboard="verbatim"
+                  disabled={fixed}
+                  onChangeText={(text) =>
+                    onChange((current) =>
+                      updateNewProvider(current, { cloudTarget: text.slice(0, 256) }),
+                    )
+                  }
+                />
+              </ListSection>
+            </View>
+          ) : null}
           {view.hasOwnSettings ? (
             <ProviderConfigSections
               description={description}

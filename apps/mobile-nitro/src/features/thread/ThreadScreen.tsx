@@ -1,4 +1,9 @@
 import { resolveThreadRequest } from "@t3tools/client-runtime/state/thread-status";
+import {
+  cloudHandoffActions,
+  cloudHandoffInput,
+  cloudHandoffMessage,
+} from "@t3tools/client-runtime/cloud-agents";
 import { cutOffRun } from "@t3tools/client-runtime/state/thread-history-merge";
 import { hasPendingMergeBack } from "@t3tools/client-runtime/state/thread-workflows";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
@@ -65,7 +70,7 @@ import {
 } from "@t3tools/client-runtime/work-log/thread-feed";
 import { resolveUserMessageGrouping } from "@t3tools/client-runtime/user-message";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { MessageId, RunId } from "@t3tools/contracts/baseSchemas";
+import { MessageId, type RunId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ThreadGuestMessage } from "@t3tools/contracts/guestShare";
 import { isProviderNativeSubagentThread } from "@t3tools/contracts/orchestrationV2";
@@ -139,7 +144,11 @@ import {
 } from "../../state/threads.ts";
 import { environmentPresentations } from "../../state/environments.ts";
 import { vcsEnvironment } from "../../state/vcs.ts";
-import { notifyClipboardWriteStart, subscribeClipboardWriteStart } from "../../platform/native.ts";
+import {
+  notifyClipboardWriteStart,
+  randomUUID,
+  subscribeClipboardWriteStart,
+} from "../../platform/native.ts";
 import { useIOSChromePosture } from "../../ui/chromePosture.ts";
 import { appearanceTypographyAtom } from "../../ui/fonts.ts";
 import { KeyboardInset } from "../../ui/KeyboardInset.tsx";
@@ -720,10 +729,8 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
     if (canUseInspectorColumn) toggleInspectorMode("agents");
     else navigation.push("ThreadAgents", threadRef);
   }, [canUseInspectorColumn, navigation, threadRef, toggleInspectorMode]);
-  const hasDevin = useAtomValue(
-    serverEnvironment.configValueAtom(environmentId),
-    (config) => config?.availableEditors.includes("devin") === true,
-  );
+  const hostConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
+  const hasDevin = hostConfig?.availableEditors.includes("devin") === true;
   const worktreePath = useAtomValue(environmentThreadDetails.worktreePathAtom(threadRef));
   // A thread bound for a worktree opens there or not at all, never in the project's own checkout.
   const requiresWorktreePath = useMemo(
@@ -866,6 +873,39 @@ export function ThreadScreen(props?: { readonly inspectorPreview?: ThreadInspect
             onPress: () => navigation.push("ThreadWorkspace", { ...threadRef, mode: "project" }),
           },
         ]
+      : []),
+    ...(canOperate && hasComposer
+      ? cloudHandoffActions(hostConfig, shell, gitMenu.isRepo).map((action) => ({
+          id: action.agent.instanceId,
+          title: m(action.title),
+          subtitle: m(action.subtitle),
+          icon: "cloud",
+          disabled: action.disabled,
+          onPress: async () => {
+            if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return;
+            const result = await runAtomCommand(
+              appAtomRegistry,
+              threadEnvironment.startTurn,
+              {
+                environmentId,
+                input: cloudHandoffInput(
+                  action.thread,
+                  action.agent,
+                  MessageId.make(randomUUID()),
+                  m(cloudHandoffMessage),
+                  gitMenu.isRepo,
+                  "mobile",
+                  appAtomRegistry.get(environmentThreadDetails.quietThreadAtom(threadRef))
+                    ?.projection,
+                ),
+              },
+              { reportFailure: false },
+            );
+            if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
+            const error = squashAtomCommandFailure(result);
+            void showAlert(m(action.title), errorDisplayMessage(error, m) ?? String(error));
+          },
+        }))
       : []),
     ...(canContinueElsewhere
       ? [

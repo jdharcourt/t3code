@@ -1,5 +1,6 @@
 import { backgroundActivityOverrideSettings } from "@t3tools/client-runtime/provider-advanced";
 import { isProviderUpdateActive } from "@t3tools/client-runtime/provider-update";
+import { CloudAgentControls } from "../CloudAgentControls";
 import { SettingsGroup } from "./SettingsGroup";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import type { AcpRegistryUrlAuthAction } from "@t3tools/contracts/acpRegistry";
@@ -758,6 +759,9 @@ export function EnvironmentProviderSettings({
           </div>
         }
       >
+        {canAddProvider && canManageProviders ? (
+          <CloudAgentControls environmentId={environmentId} />
+        ) : null}
         <SettingsGroup
           divided={false}
           className="overflow-hidden @min-[48rem]/providers:grid @min-[48rem]/providers:h-[min(48rem,calc(100dvh-16.5rem))] @min-[48rem]/providers:min-h-[28rem] @min-[48rem]/providers:grid-cols-[15rem_minmax(0,1fr)]"

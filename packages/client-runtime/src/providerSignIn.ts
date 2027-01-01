@@ -2,6 +2,7 @@ import type { ProviderAuthState } from "@t3tools/contracts/providerSetup";
 import type { ServerProvider } from "@t3tools/contracts/server";
 import { type M, mSource, type Msg, msg } from "gt-i18n";
 
+import { cloudAccountConnected } from "./cloudAgents.ts";
 import { getProviderClient } from "./providerClients.ts";
 import {
   isProviderCheckPending,
@@ -19,7 +20,8 @@ export const isProviderSignedIn = (
   auth: Pick<ProviderAuthState, "phase"> | null | undefined,
 ): boolean =>
   provider.auth.status === "authenticated" ||
-  (provider.auth.status === "unknown" && auth?.phase === "succeeded");
+  (provider.auth.status === "unknown" &&
+    (auth?.phase === "succeeded" || cloudAccountConnected(provider)));
 
 /** The name of the instance, and of the program it runs, which an ACP agent only has once. */
 export function providerNames(provider: Pick<ServerProvider, "driver" | "displayName">): {

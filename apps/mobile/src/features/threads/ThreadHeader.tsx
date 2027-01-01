@@ -1,4 +1,9 @@
 import { useGT, useMessages } from "gt-react-native";
+import {
+  cloudHandoffActions,
+  cloudHandoffInput,
+  cloudHandoffMessage,
+} from "@t3tools/client-runtime/cloud-agents";
 import { useAtomValue } from "@effect/atom-react";
 import { useState } from "react";
 import { View } from "react-native";
@@ -10,7 +15,7 @@ import {
   threadTitleDeadline,
 } from "@t3tools/client-runtime/state/thread-list";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import * as Dialog from "../../components/ui/Dialog";
@@ -22,6 +27,9 @@ import {
   useEnvironmentScopeDenied,
 } from "../../state/session";
 import { useNowAfter } from "../../lib/clock";
+import { uuidv4 } from "../../lib/uuid";
+import { appAtomRegistry } from "../../state/atom-registry";
+import { environmentThreadDetails, threadEnvironment } from "../../state/threads";
 import { useThreadListActions } from "../home/useThreadListActions";
 import { CustomSnoozeSheet } from "./CustomSnoozeSheet";
 import { useThreadListNow } from "./use-thread-list-now";
@@ -144,6 +152,39 @@ export function ThreadHeader(props: {
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   const filesVisible = props.inspectorMode === "files" && panes.auxiliaryPaneVisible;
   const actions: AppBarAction[] = [];
+  const start = useAtomCommand(threadEnvironment.startTurn, { reportFailure: false });
+  const transferFiles =
+    props.gitControls.gitStatus?.isRepo ?? !!(thread?.worktreePath || thread?.branch);
+  if (canOperate && thread) {
+    for (const action of cloudHandoffActions(serverConfig, thread, transferFiles)) {
+      actions.push({
+        accessibilityLabel: m(action.title),
+        subtitle: m(action.subtitle),
+        icon: "cloud",
+        overflowOnly: true,
+        disabled: action.disabled,
+        onPress: async () => {
+          if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return;
+          const result = await start({
+            environmentId,
+            input: cloudHandoffInput(
+              thread,
+              action.agent,
+              MessageId.make(uuidv4()),
+              m(cloudHandoffMessage),
+              transferFiles,
+              "mobile",
+              appAtomRegistry.get(
+                environmentThreadDetails.quietThreadAtom({ environmentId, threadId: thread.id }),
+              )?.projection,
+            ),
+          });
+          if (AsyncResult.isFailure(result))
+            Dialog.alert(m(action.title), atomCommandFailureMessage(result, m));
+        },
+      });
+    }
+  }
   if (props.hasThreadCwd) {
     actions.push({
       accessibilityLabel: filesVisible ? gt`Close files` : gt`Open files`,

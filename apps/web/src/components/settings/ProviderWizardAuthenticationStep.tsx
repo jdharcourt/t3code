@@ -25,11 +25,13 @@ export function ProviderWizardAuthenticationStep({
   environmentId,
   environmentLabel,
   instanceId,
+  announceSuccess = true,
   onFinish,
 }: {
   readonly environmentId: EnvironmentId;
   readonly environmentLabel: string;
   readonly instanceId: ProviderInstanceId;
+  readonly announceSuccess?: boolean;
   readonly onFinish: () => void;
 }) {
   const gt = useGT();
@@ -75,6 +77,7 @@ export function ProviderWizardAuthenticationStep({
             />
           ) : provider && needsAccount ? (
             <ProviderAuthenticationSection
+              announceSuccess={announceSuccess}
               environmentId={environmentId}
               environmentLabel={environmentLabel}
               instanceId={instanceId}

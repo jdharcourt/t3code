@@ -88,6 +88,7 @@ export function ProviderAuthenticationSection({
   provider,
   readOnly,
   justInstalled = false,
+  announceSuccess = true,
   signInKey,
 }: {
   readonly environmentId: EnvironmentId;
@@ -97,6 +98,7 @@ export function ProviderAuthenticationSection({
   readonly readOnly: boolean;
   /** The program was installed, which the provider's own next check has yet to report. */
   readonly justInstalled?: boolean;
+  readonly announceSuccess?: boolean;
   readonly signInKey?: SignInKeyChoice | undefined;
 }) {
   const m = useMessages();
@@ -110,7 +112,7 @@ export function ProviderAuthenticationSection({
   const cancel = useAtomCommand(serverEnvironment.cancelProviderAuth, commands);
   const logout = useAtomCommand(serverEnvironment.logoutProviderAuth, commands);
   const [draft, setDraft] = useState({ id: "", values: {} as Record<string, string> });
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | { terminal: string; message: string } | null>(null);
   const [pending, setPending] = useState<AccountAction | null>(null);
   const pendingRef = useRef(false);
   const terminalQueue = useRef<ProviderAuthRespondInput[]>([]);
@@ -125,7 +127,7 @@ export function ProviderAuthenticationSection({
   const { name } = providerNames(provider);
   const signInPlace = useSignInPlace(environmentId);
   useFinishedToast(
-    { running: active, succeeded: auth?.phase === "succeeded" },
+    { running: active, succeeded: announceSuccess && auth?.phase === "succeeded" },
     gt`Signed in to ${{ provider: name }}`,
   );
   const canStart = provider.enabled && provider.installed;
@@ -174,9 +176,16 @@ export function ProviderAuthenticationSection({
           },
           m,
         );
-  const problem = error ?? query.error ?? (auth?.phase === "failed" ? auth.message : null);
-  const disabled = readOnly || pending !== null || query.error !== null || isDiscovering;
   const draftId = `${auth?.flowId ?? ""}:${interaction?.id ?? ""}`;
+  const problem =
+    (typeof error === "string"
+      ? error
+      : active && error?.terminal === draftId
+        ? error.message
+        : null) ??
+    query.error ??
+    (auth?.phase === "failed" ? auth.message : null);
+  const disabled = readOnly || pending !== null || query.error !== null || isDiscovering;
   const values = draft.id === draftId ? draft.values : {};
   const url =
     interaction?.type === "browser" || interaction?.type === "deviceCode"
@@ -277,7 +286,7 @@ export function ProviderAuthenticationSection({
   }
 
   // What went wrong with an action taken here stays, even once the row has nothing else to say.
-  if (!providerAccountHasContent(provider, auth) && error === null) return null;
+  if (!providerAccountHasContent(provider, auth) && problem === null) return null;
 
   const documentationUrl = needsExternalSetup ? provider.setup?.documentationUrl : undefined;
   const email = signedIn && !active ? provider.auth.email?.trim() : undefined;
@@ -477,14 +486,20 @@ export function ProviderAuthenticationSection({
                         if (result._tag !== "Success") {
                           terminalQueue.current = [];
                           if (!isAtomCommandInterrupted(result))
-                            setError(gt`The provider sign-in terminal is no longer available.`);
+                            setError({
+                              terminal: draftId,
+                              message: gt`The provider sign-in terminal is no longer available.`,
+                            });
                           break;
                         }
                       }
                     })()
                       .catch(() => {
                         terminalQueue.current = [];
-                        setError(gt`Could not send input to the provider sign-in terminal.`);
+                        setError({
+                          terminal: draftId,
+                          message: gt`Could not send input to the provider sign-in terminal.`,
+                        });
                       })
                       .finally(() => {
                         terminalSending.current = false;

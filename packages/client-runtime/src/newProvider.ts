@@ -58,6 +58,12 @@ import {
   settleProviderSecret,
   settleProviderVariable,
 } from "./providerSecretForms.ts";
+import {
+  CLOUD_AGENTS,
+  cloudAccountConnected,
+  cloudAgentCommand,
+  cloudBridgePaths,
+} from "./cloudAgents.ts";
 import { deriveProviderSettingsFields } from "./providerSettingsForm.ts";
 import { getProviderSummary } from "./providerStatus.ts";
 import type { ProvidersEnvironment } from "./providersMatrix.ts";
@@ -85,6 +91,7 @@ export interface NewProviderOption extends Pick<
   readonly label: string | Msg;
   /** An agent is searched for before the details. */
   readonly searches?: true;
+  readonly cloud?: (typeof CLOUD_AGENTS)[number];
   readonly note?: Msg | string;
 }
 
@@ -119,10 +126,19 @@ const ACP_OPTIONS: ReadonlyArray<NewProviderOption> = [
     label: msg("Enter manually"),
     note: msg("A registry ID, or a command on the environment"),
   },
+  ...CLOUD_AGENTS.map((cloud) => ({
+    key: cloud.instanceId,
+    driverKind: ProviderDriverKind.make(ACP_REGISTRY_DRIVER),
+    label: cloud.name,
+    cloud,
+    note: msg("Start chats and continue local work in the cloud"),
+  })),
 ];
 
 /** What the user chose for a provider that isn't added yet. */
 export interface NewProviderDraft {
+  readonly cloudPath?: string;
+  readonly cloudTarget?: string;
   /** The registry agent that was picked, for the ACP Registry option. */
   readonly agent?: AcpRegistrySearchAgent;
   /** The ID of a new ChatGPT account, which has a name and no other details. */
@@ -145,13 +161,14 @@ const newProviderDraft = (
   ...(option.key === CHATGPT_KEY ? { chatGptId: newChatGptAccountId(uuid()) } : {}),
   driver: option.driverKind,
   label:
-    option.key === CHATGPT_KEY
+    option.cloud?.name ??
+    (option.key === CHATGPT_KEY
       ? resolve(msg({ context: "default name for a ChatGPT account" })`Personal`)
       : option.driverKind === ACP_REGISTRY_DRIVER
         ? ""
-        : resolve(option.label),
+        : resolve(option.label)),
   accentColor: "",
-  instanceIdOverride: null,
+  instanceIdOverride: option.cloud?.instanceId ?? null,
   config: undefined,
 });
 
@@ -264,7 +281,10 @@ export const newProviderEnvironments = (
 export function newProviderOptions(environments: ReadonlyArray<ProvidersEnvironment>) {
   const allowed = (option: NewProviderOption) =>
     environments.some(
-      ({ config }) => config !== null && newProviderDenial(config.managedPolicy, option) === null,
+      ({ config }) =>
+        config !== null &&
+        (!option.cloud || !config.settings.providerInstances[option.cloud.instanceId]) &&
+        newProviderDenial(config.managedPolicy, option) === null,
     );
   const options = (featured: boolean) =>
     NEW_PROVIDER_DEFINITIONS.filter((definition) => (definition.featured !== false) === featured)
@@ -694,7 +714,7 @@ export function chooseNewProvider(
       [key]: form.drafts[key] ?? {
         draft: newProviderDraft(option, uuid, resolve),
         texts: EMPTY_PROVIDER_DRAFT,
-        named: false,
+        named: option.cloud !== undefined,
         variables: [],
         secrets: {},
       },
@@ -1036,8 +1056,17 @@ export function newProviderView(
   const taken = takenProviderInstanceIds(...ready.map(({ config }) => config.settings));
   // Only the provider's first account goes by the provider's own name.
   const needsName = !chatGpt && taken.has(defaultInstanceIdForDriver(driver));
+  const cloudPath =
+    shown.draft.cloudPath ??
+    (option.cloud && ready.length === 1
+      ? cloudBridgePaths(ready[0]?.config).find((path) => !path.startsWith("~/"))
+      : undefined) ??
+    "";
+  const cloudTarget = shown.draft.cloudTarget ?? "";
+  const cloudCommand = option.cloud && cloudAgentCommand(option.cloud, cloudPath, cloudTarget);
   const draft: NewProviderDraft = {
     ...shown.draft,
+    ...(option.cloud ? { cloudPath, cloudTarget, config: cloudCommand ?? undefined } : {}),
     label: shown.named || !needsName ? shown.draft.label : "",
   };
   const describe = (edited: NewProviderDraft) =>
@@ -1072,6 +1101,7 @@ export function newProviderView(
           ...providerDraftProblems(texts, description),
           ...secretProblems,
           ...(option.key === ACP_MANUAL_KEY && edited !== null ? acpManualProblems(edited) : []),
+          ...(cloudCommand === null ? (["config.commandPath"] as const) : []),
           ...(variableProblems.size > 0 ? (["variables"] as const) : []),
         ];
   const sent: SentProvider | null =
@@ -1093,9 +1123,9 @@ export function newProviderView(
     searched: environments.filter(({ environmentId }) => form.choice.picked.has(environmentId)),
     title: entry.draft.agent?.name ?? resolve(option.label),
     /** The provider's own settings, which a searched agent and a ChatGPT account come with. */
-    hasOwnSettings: !chatGpt && option.key !== ACP_AGENT_KEY,
+    hasOwnSettings: !chatGpt && option.key !== ACP_AGENT_KEY && !option.cloud,
     /** A command takes its variables with it. Any other provider gets them on its own page. */
-    takesVariables: description?.hasCommandArguments === true,
+    takesVariables: !option.cloud && description?.hasCommandArguments === true,
     /** Adding it downloads the agent first, which can take minutes. */
     downloads: edited !== null && acpAgentToPrepare(edited) !== null,
     draft,
@@ -1132,7 +1162,9 @@ export const newProviderAwaitsSignIn = (
 ): boolean =>
   added.some((environment) => {
     const { account } = newProviderSignIn(environment, sent);
-    return account !== null && account.auth.status !== "authenticated";
+    return (
+      account !== null && account.auth.status !== "authenticated" && !cloudAccountConnected(account)
+    );
   });
 
 export type NewProviderView = NonNullable<ReturnType<typeof newProviderView>>;
