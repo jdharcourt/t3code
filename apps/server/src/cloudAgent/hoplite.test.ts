@@ -39,15 +39,55 @@ it.effect("follows only the submitted Hoplite run and cancels only its resumed t
             messages: [
               { ...output, runId: "older", id: "old", content: "Unrelated" },
               output,
+              { ...output, content: "Fin" },
               { threadId, id: "queued", role: "user", content: "Again", runId: "second" },
             ],
           });
         if (request.path.endsWith("/activity"))
-          return Effect.succeed({ items: [], hasMore: false, nextCursor: null });
+          return Effect.succeed({
+            items: [
+              {
+                threadId,
+                runId,
+                id: "shell",
+                kind: "tool",
+                toolName: "exec_command",
+                status: "completed",
+                inputPreview: "git status",
+                outputPreview: "clean",
+              },
+              {
+                threadId,
+                runId,
+                id: "patch",
+                kind: "tool",
+                toolName: "apply_patch",
+                status: "completed",
+                inputPreview: "Update a.ts",
+              },
+            ],
+            hasMore: false,
+            nextCursor: null,
+          });
+        if (request.path.endsWith("/diff"))
+          return Effect.succeed({
+            diff: {
+              threadId,
+              files: [
+                {
+                  path: "a.ts",
+                  state: "modified",
+                  additions: 1,
+                  deletions: 1,
+                  patch: "@@ -1 +1 @@\n-old\n+new",
+                },
+              ],
+            },
+          });
         if (request.query?.runId === "second")
           return Deferred.succeed(resumed, undefined).pipe(Effect.andThen(Effect.never));
         return Effect.succeed({
-          run: { runId, status: "completed", assistantMessage: { ...output, content: "Fin" } },
+          run: { runId, status: "completed", assistantMessage: { ...output, id: "live-reply" } },
         });
       },
     };
@@ -79,6 +119,21 @@ it.effect("follows only the submitted Hoplite run and cancels only its resumed t
         content: { type: "text", text: "Finished" },
       }),
     ]);
+    expect(updates).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          toolCallId: "shell",
+          kind: "execute",
+          rawInput: { command: "git status" },
+        }),
+        expect.objectContaining({ toolCallId: "patch", rawInput: { input: "Update a.ts" } }),
+        expect.objectContaining({
+          kind: "edit",
+          locations: [{ path: "a.ts" }],
+          rawOutput: "@@ -1 +1 @@\n-old\n+new",
+        }),
+      ]),
+    );
     const followUp = yield* runHoplite(
       mcp,
       { ...turn, remoteId: saved, model: "model-b", effort: "max" },

@@ -6,7 +6,7 @@ import { AcpRequestError, type AcpError } from "effect-acp/errors";
 
 import { ProcessRunner } from "../processRunner.ts";
 
-const privatePath =
+export const privatePath =
   /(?:^|\/)(?:\.env(?:\..*)?|\.npmrc|\.netrc|\.pypirc|\.git-credentials|\.ssh|\.aws|\.gnupg|id_(?:rsa|ed25519|ecdsa)(?:\.pub)?|credentials\.json|[^/]*\.(?:key|pem|p12|pfx))(?:\/|$)/i;
 export const privateData =
   /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----|(?:gh[pousr]_|github_pat_|(?<![a-z0-9])sk-(?:proj-)?)[\w-]{25,}|\bAKIA[A-Z0-9]{16}\b|\bAuthorization:\s*Bearer\s+[A-Za-z0-9._~-]{20,}/i;
