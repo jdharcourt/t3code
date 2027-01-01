@@ -104,8 +104,14 @@ export const followHopliteRun = Effect.fn("Hoplite.followRun")(function* (
     else yield* Effect.sleep("1 second");
   }
   const run = active;
-  const seen = new Map<string, string>();
-  const showMessage = Effect.fn("Hoplite.message")(function* (entry: typeof message.Type) {
+  // Live and persisted copies can have different IDs. Match only across feeds.
+  type Snapshot = { id: string; content: string; status: boolean };
+  const history = new Map<string, Snapshot>();
+  const live = new Map<string, Snapshot>();
+  const showMessage = Effect.fn("Hoplite.message")(function* (
+    entry: typeof message.Type,
+    source: "history" | "live",
+  ) {
     if (
       entry.threadId !== threadId ||
       (entry.runId && entry.runId !== run) ||
@@ -114,16 +120,29 @@ export const followHopliteRun = Effect.fn("Hoplite.followRun")(function* (
     )
       return;
     if (entry.kind && entry.kind !== "chat" && entry.kind !== "status") return;
-    const previous = seen.get(entry.id) ?? "";
+    const status = entry.kind === "status";
+    const [feed, other] = source === "history" ? [history, live] : [live, history];
+    let snapshot = feed.get(entry.id);
+    if (!snapshot) {
+      snapshot = other.get(entry.id) ??
+        Array.from(other.values()).findLast(
+          (candidate) =>
+            candidate.status === status &&
+            (candidate.content.startsWith(entry.content) ||
+              entry.content.startsWith(candidate.content)),
+        ) ?? { id: entry.id, content: "", status };
+      feed.set(entry.id, snapshot);
+    }
+    const previous = snapshot.content;
     if (previous.startsWith(entry.content)) return;
     const text = entry.content.startsWith(previous)
       ? entry.content.slice(previous.length)
       : entry.content;
-    seen.set(entry.id, entry.content);
+    snapshot.content = entry.content;
     yield* turn.update({
       sessionUpdate: entry.kind === "status" ? "agent_thought_chunk" : "agent_message_chunk",
       content: { type: "text", text },
-      messageId: entry.id,
+      messageId: snapshot.id,
     });
   });
   const tools = new Map<string, string>();
@@ -200,8 +219,8 @@ export const followHopliteRun = Effect.fn("Hoplite.followRun")(function* (
     const entries = page.messages.filter(
       (entry) => entry.runId === run && entry.threadId === threadId,
     );
-    for (const entry of entries) yield* showMessage(entry);
-    if (state.assistantMessage) yield* showMessage(state.assistantMessage);
+    for (const entry of entries) yield* showMessage(entry, "history");
+    if (state.assistantMessage) yield* showMessage(state.assistantMessage, "live");
     const status = state.status;
     if (status !== priorStatus) {
       const title = {
