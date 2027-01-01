@@ -39,6 +39,7 @@ it.effect("follows only the submitted Hoplite run and cancels only its resumed t
             messages: [
               { ...output, runId: "older", id: "old", content: "Unrelated" },
               output,
+              { ...output, content: "Fin" },
               { threadId, id: "queued", role: "user", content: "Again", runId: "second" },
             ],
           });
@@ -47,7 +48,7 @@ it.effect("follows only the submitted Hoplite run and cancels only its resumed t
         if (request.query?.runId === "second")
           return Deferred.succeed(resumed, undefined).pipe(Effect.andThen(Effect.never));
         return Effect.succeed({
-          run: { runId, status: "completed", assistantMessage: { ...output, content: "Fin" } },
+          run: { runId, status: "completed", assistantMessage: { ...output, id: "live-reply" } },
         });
       },
     };
