@@ -1,6 +1,14 @@
 set -euo pipefail
 
 tag=$1
+# Both the build and publisher must use the exact reviewed main tree on push.
+if [[ "$tag" == main && "${GITHUB_EVENT_NAME:-}" == push ]]; then
+  test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+  test -z "$(git status --porcelain --untracked-files=no)"
+  echo "nightly=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+  echo "tree=$(git write-tree)" >> "$GITHUB_OUTPUT"
+  exit 0
+fi
 [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+$ ]]
 test -z "$(git status --porcelain --untracked-files=no)"
 git fetch --no-tags https://github.com/pingdotgg/t3code.git "refs/tags/$tag"

@@ -28,6 +28,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            echo "tag=main" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           tag=$(curl --proto '=https' --proto-redir '=https' -fsSL --retry 3 https://github.com/pingdotgg/t3code/releases/download/update-feed/nightly.json | jq -er .tag_name)
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-nightly\.[0-9]{8}\.[0-9]+$ ]]
           gh api "repos/pingdotgg/t3code/releases/tags/$tag" --jq .published_at | grep -Eq '^[0-9]{4}-'
@@ -60,6 +64,8 @@ jobs:
           install-args: --frozen-lockfile --filter @t3tools/monorepo --filter @t3tools/web... --filter @t3tools/desktop... --filter t3... --filter @t3tools/scripts... --filter ./oxlint-plugin-t3code
       - name: Check release installation
         run: python3 -B -m unittest discover -s packaging/t3code
+      - name: Test the cloud bridge
+        run: vp test run apps/server/src/cloudAgent
       - name: Test navigation, chat and personalization
         working-directory: apps/web
         run: |
@@ -82,7 +88,9 @@ jobs:
       - name: Build the custom frontend
         working-directory: apps/web
         run: |
-          APP_VERSION="${TAG#v}" vp build
+          if [[ "$TAG" != main ]]; then export APP_VERSION="${TAG#v}"; fi
+          vp build
+          test -s dist/cloud-agent.mjs
           test -s dist/index.html
           tar --exclude='*.map' --exclude='.vite' --exclude='.well-known' -C dist -czf "$RUNNER_TEMP/t3code-web.tar.gz" .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
