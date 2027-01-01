@@ -28,6 +28,14 @@ Open **Chat background** in the sidebar or under **Settings → Appearance**. Se
 
 T3 Code uses [PKCE](https://developer.spotify.com/documentation/web-api/tutorials/code-pkce-flow) and requests read-only playback status. While the window is visible, the playing playlist selects a repeatable scene. Pick another scene to remember it for that playlist. Pausing restores the regular background. The original cover links to Spotify in the details panel so no text obscures the artwork. Disconnecting removes the saved sign-in and playlist choices on this device. You can also [revoke access at Spotify](https://www.spotify.com/account/apps/).
 
+## Automatic updates from cloud agents (Mac)
+
+Hoplite and Codex Cloud can push a branch and open a pull request on this fork. **Only after merge to main** does GitHub Actions build and publish the tested frontend and cloud bridge. Push builds do not wait for an upstream merge. A branch push, chat message or failed build cannot trigger an installation.
+
+For an existing custom frontend in either Waypost or T3 Code Frontend (exactly one), download and extract this fork's source, open [packaging/t3code](./packaging/t3code), double-click **Enable.command** and confirm. Requires Python 3.9+ on macOS. This trusts future releases with T3's permissions. A per-user login item checks every five minutes, verifies the publisher, current main commit and archive digest, then replaces the entry point last so T3 reloads. Open windows can refresh during work. Active provider processes may keep the old bridge until a new session. No inbound port, remote shell or GitHub login is needed.
+
+Double-click **Disable.command** to stop future checks without uninstalling T3. Check `frontend-updates.log` beside the web folder for errors. Don't run the manual follower at the same time.
+
 ## Nightly updates
 
 The [nightly workflow](./.github/workflows/t3code-nightly.yml) follows the published T3 Code nightly feed. A successful build tests a merge before advancing the fork and publishing its web archive. A source conflict or failed test stops the update. The desktop app and its server use their own update track in **Settings → About**. Save your work before installing a downloaded desktop update.
