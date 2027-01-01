@@ -5,6 +5,7 @@ import { AcpRequestError } from "effect-acp/errors";
 
 import type { HopliteMcp } from "./hopliteMcp.ts";
 import type { CloudTurn } from "./main.ts";
+import { fileUpdate, preview, toolOutput } from "./transcript.ts";
 
 const runId = Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,255}$/));
 const message = Schema.Struct({
@@ -43,12 +44,31 @@ const decodeActivity = Schema.decodeUnknownEffect(
         toolName: Schema.optionalKey(Schema.String),
         description: Schema.optionalKey(Schema.String),
         completedAt: Schema.optionalKey(Schema.String),
+        inputPreview: Schema.optionalKey(Schema.String),
         outputPreview: Schema.optionalKey(Schema.String),
         errorPreview: Schema.optionalKey(Schema.String),
       }),
     ),
     hasMore: Schema.Boolean,
     nextCursor: Schema.NullOr(Schema.String),
+  }),
+);
+
+const decodeDiff = Schema.decodeUnknownEffect(
+  Schema.Struct({
+    diff: Schema.Struct({
+      threadId: Schema.String,
+      files: Schema.Array(
+        Schema.Struct({
+          path: Schema.String,
+          state: Schema.optionalKey(Schema.String),
+          additions: Schema.optionalKey(Schema.Number),
+          deletions: Schema.optionalKey(Schema.Number),
+          patch: Schema.optionalKey(Schema.String),
+          truncatedReason: Schema.optionalKey(Schema.String),
+        }),
+      ),
+    }),
   }),
 );
 
@@ -104,8 +124,14 @@ export const followHopliteRun = Effect.fn("Hoplite.followRun")(function* (
     else yield* Effect.sleep("1 second");
   }
   const run = active;
-  const seen = new Map<string, string>();
-  const showMessage = Effect.fn("Hoplite.message")(function* (entry: typeof message.Type) {
+  // Live and persisted copies can have different IDs. Match only across feeds.
+  type Snapshot = { id: string; content: string; status: boolean };
+  const history = new Map<string, Snapshot>();
+  const live = new Map<string, Snapshot>();
+  const showMessage = Effect.fn("Hoplite.message")(function* (
+    entry: typeof message.Type,
+    source: "history" | "live",
+  ) {
     if (
       entry.threadId !== threadId ||
       (entry.runId && entry.runId !== run) ||
@@ -114,19 +140,70 @@ export const followHopliteRun = Effect.fn("Hoplite.followRun")(function* (
     )
       return;
     if (entry.kind && entry.kind !== "chat" && entry.kind !== "status") return;
-    const previous = seen.get(entry.id) ?? "";
+    const status = entry.kind === "status";
+    const [feed, other] = source === "history" ? [history, live] : [live, history];
+    let snapshot = feed.get(entry.id);
+    if (!snapshot) {
+      snapshot = other.get(entry.id) ??
+        Array.from(other.values()).findLast(
+          (candidate) =>
+            candidate.status === status &&
+            (candidate.content.startsWith(entry.content) ||
+              entry.content.startsWith(candidate.content)),
+        ) ?? { id: entry.id, content: "", status };
+      feed.set(entry.id, snapshot);
+    }
+    const previous = snapshot.content;
     if (previous.startsWith(entry.content)) return;
     const text = entry.content.startsWith(previous)
       ? entry.content.slice(previous.length)
       : entry.content;
-    seen.set(entry.id, entry.content);
+    snapshot.content = entry.content;
     yield* turn.update({
       sessionUpdate: entry.kind === "status" ? "agent_thought_chunk" : "agent_message_chunk",
       content: { type: "text", text },
-      messageId: entry.id,
+      messageId: snapshot.id,
     });
   });
   const tools = new Map<string, string>();
+  const patches = new Map<string, string>();
+  const showDiff = Effect.fn("Hoplite.diff")(function* () {
+    // The diff endpoint is thread-wide, not a per-tool or per-run patch.
+    const result = yield* mcp
+      .api({ method: "GET", path: path + "/diff", query: { mode: "base" } })
+      .pipe(
+        Effect.flatMap(decodeDiff),
+        Effect.timeout("4 seconds"),
+        Effect.catch(() => Effect.succeed(null)),
+      );
+    if (!result || result.diff.threadId !== threadId) return;
+    for (const file of result.diff.files) {
+      const id = "hoplite-diff:" + file.path;
+      const title = [
+        "Thread changes:",
+        file.state,
+        file.path,
+        file.additions !== undefined && file.deletions !== undefined
+          ? `+${file.additions} -${file.deletions}`
+          : "",
+        file.truncatedReason,
+      ]
+        .filter(Boolean)
+        .join(" ");
+      const fingerprint = title + "\n" + (file.patch ?? "");
+      if (patches.get(id) === fingerprint) continue;
+      yield* turn.update({
+        sessionUpdate: patches.has(id) ? "tool_call_update" : "tool_call",
+        toolCallId: id,
+        title,
+        kind: file.state === "deleted" ? "delete" : "edit",
+        status: "completed",
+        ...fileUpdate(file.path, file.patch),
+      });
+      patches.set(id, fingerprint);
+    }
+  });
+  let changed = false;
   let cursor: string | undefined;
   const activity = Effect.fn("Hoplite.activity")(function* () {
     let next = cursor;
@@ -141,14 +218,22 @@ export const followHopliteRun = Effect.fn("Hoplite.followRun")(function* (
       for (const item of page.items) {
         if (item.threadId !== threadId || (item.runId && item.runId !== run)) continue;
         const id = item.toolCallId ?? item.id;
-        const text = item.errorPreview ?? item.outputPreview;
+        const input = preview(item.inputPreview);
+        const text = preview([item.outputPreview, item.errorPreview].filter(Boolean).join("\n"));
         const failed = !!item.errorPreview || /^(failed|error|cancelled)$/.test(item.status);
         const done =
           failed ||
           !!item.completedAt ||
           /^(complete|completed|success|succeeded|done)$/.test(item.status);
         if (!done && item.kind === "tool") pending = true;
-        const fingerprint = [item.status, item.completedAt, item.description, text].join("\n");
+        const fingerprint = [
+          item.status,
+          item.completedAt,
+          item.description,
+          item.toolName,
+          input,
+          text,
+        ].join("\n");
         if (tools.get(id) === fingerprint) continue;
         const started = tools.has(id);
         tools.set(id, fingerprint);
@@ -161,15 +246,17 @@ export const followHopliteRun = Effect.fn("Hoplite.followRun")(function* (
             });
           continue;
         }
+        const name = item.toolName ?? "";
+        const execute = /^(exec|exec_command|shell|bash|terminal|run_command)$/i.test(name);
+        if (done && (execute || /patch|edit|write|delete|move/i.test(name))) changed = true;
         yield* turn.update({
           sessionUpdate: started ? "tool_call_update" : "tool_call",
           toolCallId: id,
-          title: item.description || item.toolName || "Hoplite tool",
-          kind: "other",
+          title: [name, item.description].filter(Boolean).join(": ") || "Hoplite tool",
+          kind: execute ? "execute" : /search/i.test(name) ? "search" : "other",
           status: failed ? "failed" : done ? "completed" : "in_progress",
-          ...(text
-            ? { content: [{ type: "content" as const, content: { type: "text" as const, text } }] }
-            : {}),
+          ...(input ? { rawInput: execute ? { command: input } : { input } } : {}),
+          ...toolOutput([!execute && input, text].filter(Boolean).join("\n")),
         });
       }
       if (!page.hasMore) return;
@@ -200,8 +287,12 @@ export const followHopliteRun = Effect.fn("Hoplite.followRun")(function* (
     const entries = page.messages.filter(
       (entry) => entry.runId === run && entry.threadId === threadId,
     );
-    for (const entry of entries) yield* showMessage(entry);
-    if (state.assistantMessage) yield* showMessage(state.assistantMessage);
+    if (changed || state.status === "completed" || state.status === "waiting") {
+      changed = false;
+      yield* showDiff();
+    }
+    for (const entry of entries) yield* showMessage(entry, "history");
+    if (state.assistantMessage) yield* showMessage(state.assistantMessage, "live");
     const status = state.status;
     if (status !== priorStatus) {
       const title = {

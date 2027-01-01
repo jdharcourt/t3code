@@ -11,6 +11,8 @@ import type { ToolKind } from "effect-acp/schema-v1";
 import type { CloudTurn } from "./main.ts";
 import { cloudModel, level, modelId } from "./models.ts";
 
+import { fileUpdate, preview, toolOutput } from "./transcript.ts";
+
 const decodeModels = Schema.decodeUnknownEffect(
   Schema.fromJsonString(
     Schema.Struct({
@@ -97,7 +99,28 @@ const Event = Schema.Struct({
       command: Schema.optional(Schema.String),
       aggregated_output: Schema.optional(Schema.String),
       exit_code: Schema.optional(Schema.NullOr(Schema.Number)),
-      changes: Schema.optional(Schema.Array(Schema.Struct({ path: Schema.String }))),
+      changes: Schema.optional(
+        Schema.Array(
+          Schema.Struct({
+            path: Schema.String,
+            kind: Schema.optional(Schema.String),
+            diff: Schema.optional(Schema.String),
+            patch: Schema.optional(Schema.String),
+          }),
+        ),
+      ),
+      arguments: Schema.optional(Schema.Unknown),
+      progress: Schema.optional(Schema.String),
+      result: Schema.optional(
+        Schema.NullOr(
+          Schema.Struct({
+            content: Schema.optional(Schema.Array(Schema.Unknown)),
+            structured_content: Schema.optional(Schema.Unknown),
+          }),
+        ),
+      ),
+      error: Schema.optional(Schema.NullOr(Schema.Struct({ message: Schema.String }))),
+      name: Schema.optional(Schema.String),
       server: Schema.optional(Schema.String),
       tool: Schema.optional(Schema.String),
       query: Schema.optional(Schema.String),
@@ -225,40 +248,63 @@ export const runCodex = Effect.fn("CloudAgent.runCodex")(function* (
           if (item.text) failure = item.text;
           return;
         }
+        const failed =
+          item.status === "failed" ||
+          !!item.error ||
+          (item.exit_code != null && item.exit_code !== 0);
+        const status = failed
+          ? "failed"
+          : event.type === "item.completed"
+            ? "completed"
+            : "in_progress";
+        if (item.type === "file_change" && item.changes?.length) {
+          for (const change of item.changes) {
+            const id = `${item.id}:${change.path}`;
+            yield* turn.update({
+              sessionUpdate: started.has(id) ? "tool_call_update" : "tool_call",
+              toolCallId: id,
+              kind: change.kind === "delete" ? "delete" : "edit",
+              title: `${change.kind ?? "edit"} ${change.path}`,
+              status,
+              ...fileUpdate(change.path, change.diff ?? change.patch),
+            });
+            started.add(id);
+          }
+          return;
+        }
         const kind: ToolKind =
           item.type === "command_execution"
             ? "execute"
-            : item.type === "file_change"
-              ? "edit"
-              : item.type === "web_search"
-                ? "search"
-                : "other";
+            : item.type === "web_search"
+              ? "search"
+              : "other";
+        const command = preview(item.command);
         const title =
-          item.command ??
+          command ??
           item.query ??
+          item.name ??
           (item.tool
             ? [item.server, item.tool].filter(Boolean).join(" / ")
-            : item.changes?.map((change) => change.path).join(", ")) ??
-          item.type.replaceAll("_", " ");
-        const failed = item.status === "failed" || (item.exit_code != null && item.exit_code !== 0);
+            : item.type.replaceAll("_", " "));
+        const input = preview(item.arguments);
+        const output = preview(
+          item.error?.message ??
+            item.aggregated_output ??
+            item.result?.structured_content ??
+            item.result?.content ??
+            item.progress,
+        );
         yield* turn.update({
           sessionUpdate: started.has(item.id) ? "tool_call_update" : "tool_call",
           toolCallId: item.id,
           kind,
           title: title.slice(0, 2000),
-          status: failed ? "failed" : event.type === "item.completed" ? "completed" : "in_progress",
-          ...(item.changes ? { locations: item.changes } : {}),
-          ...(item.command ? { rawInput: { command: item.command } } : {}),
-          ...(item.aggregated_output
-            ? {
-                content: [
-                  {
-                    type: "content",
-                    content: { type: "text", text: item.aggregated_output.slice(-65536) },
-                  },
-                ],
-              }
+          status,
+          ...(command ? { rawInput: { command } } : input ? { rawInput: { input } } : {}),
+          ...(item.exit_code != null
+            ? { rawOutput: { exitCode: item.exit_code, output: output ?? "" } }
             : {}),
+          ...toolOutput(preview([input, output].filter(Boolean).join("\n"))),
         });
         started.add(item.id);
       }),
